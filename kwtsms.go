@@ -104,7 +104,7 @@ func New(username, password string, opts ...Option) (*KwtSMS, error) {
 // a .env file. Pass "" for envFile to use the default ".env" path.
 //
 // Required env vars: KWTSMS_USERNAME, KWTSMS_PASSWORD
-// Optional: KWTSMS_SENDER_ID (default "KWT-SMS"), KWTSMS_TEST_MODE ("1" to enable),
+// Optional: KWTSMS_SENDER_ID (default "KWT-SMS"), KWTSMS_TEST_MODE ("1", "true", "yes" or "on" to enable),
 // KWTSMS_LOG_FILE (default "kwtsms.log")
 func FromEnv(envFile string) (*KwtSMS, error) {
 	if envFile == "" {
@@ -122,10 +122,15 @@ func FromEnv(envFile string) (*KwtSMS, error) {
 		return fallback
 	}
 
+	testMode := false
 	username := get("KWTSMS_USERNAME", "")
 	password := get("KWTSMS_PASSWORD", "")
 	senderID := get("KWTSMS_SENDER_ID", "KWT-SMS")
-	testMode := get("KWTSMS_TEST_MODE", "0") == "1"
+	// 2026-12-08 14:24 +03: 1, true, yes, on (any case, trimmed) enable test mode; was == "1" only, so true sent live. #2172
+	switch strings.ToLower(strings.TrimSpace(get("KWTSMS_TEST_MODE", "0"))) {
+	case "1", "true", "yes", "on":
+		testMode = true
+	}
 	logFile := get("KWTSMS_LOG_FILE", "kwtsms.log")
 
 	var missing []string

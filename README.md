@@ -101,7 +101,7 @@ Set these environment variables or create a `.env` file in your project root:
 KWTSMS_USERNAME=go_api_user
 KWTSMS_PASSWORD=go_api_pass
 KWTSMS_SENDER_ID=YOUR-SENDERID
-KWTSMS_TEST_MODE=1
+KWTSMS_TEST_MODE=1                # 1 (or true) = test mode
 KWTSMS_LOG_FILE=kwtsms.log
 ```
 
