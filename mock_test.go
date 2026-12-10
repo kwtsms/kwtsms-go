@@ -674,3 +674,75 @@ func TestMockBulkSend250Batches(t *testing.T) {
 		}
 	})
 }
+
+// 2026-12-09 15:35 +03: prefer *-exact credit fields (#2172)
+func TestMockVerifyExactCredits(t *testing.T) {
+	handler := apiRouter(map[string]http.HandlerFunc{
+		"balance": func(w http.ResponseWriter, r *http.Request) {
+			jsonResponse(w, map[string]any{
+				"result": "OK", "available": 44, "purchased": 0,
+				"available-exact": 44.5, "purchased-exact": 0,
+			})
+		},
+	})
+	withMockServer(t, handler, func(c *KwtSMS) {
+		ok, balance, err := c.Verify()
+		if err != nil || !ok {
+			t.Fatalf("Verify: ok=%v err=%v", ok, err)
+		}
+		if balance != 44.5 {
+			t.Errorf("balance = %v, want 44.5", balance)
+		}
+		if cb := c.CachedBalance(); cb == nil || *cb != 44.5 {
+			t.Error("CachedBalance should be 44.5")
+		}
+	})
+}
+
+// 2026-12-09 15:35 +03: prefer *-exact credit fields (#2172)
+func TestMockVerifyNoExactUnchanged(t *testing.T) {
+	handler := apiRouter(map[string]http.HandlerFunc{
+		"balance": func(w http.ResponseWriter, r *http.Request) {
+			jsonResponse(w, map[string]any{"result": "OK", "available": 44, "purchased": 7})
+		},
+	})
+	withMockServer(t, handler, func(c *KwtSMS) {
+		_, balance, _ := c.Verify()
+		if balance != 44 {
+			t.Errorf("balance = %v, want 44", balance)
+		}
+		if cp := c.CachedPurchased(); cp == nil || *cp != 7 {
+			t.Error("CachedPurchased should be 7")
+		}
+	})
+}
+
+// 2026-12-09 15:35 +03: prefer *-exact credit fields (#2172)
+func TestMockRawMapAndSendResultExact(t *testing.T) {
+	body := map[string]any{
+		"result": "OK", "msg-id": "x", "numbers": 1,
+		"points-charged": 3, "balance-after": 44,
+		"points-charged-exact": 2.5, "balance-after-exact": 44.5,
+	}
+	handler := apiRouter(map[string]http.HandlerFunc{
+		"status": func(w http.ResponseWriter, r *http.Request) { jsonResponse(w, body) },
+	})
+	withMockServer(t, handler, func(c *KwtSMS) {
+		raw := c.Status("x")
+		if raw["points-charged"] != 2.5 || raw["balance-after"] != 44.5 {
+			t.Errorf("raw map not exact: %v", raw)
+		}
+		if raw["points-charged-exact"] != 2.5 {
+			t.Error("exact key must stay")
+		}
+		r := mapToSendResult(raw)
+		if r.PointsCharged != 2.5 || r.BalanceAfter != 44.5 {
+			t.Errorf("SendResult = %v / %v", r.PointsCharged, r.BalanceAfter)
+		}
+	})
+	plain := map[string]any{"points-charged": 3.0, "balance-after": 44.0}
+	preferExactCredits(plain)
+	if plain["points-charged"] != 3.0 || plain["balance-after"] != 44.0 {
+		t.Errorf("plain answer changed: %v", plain)
+	}
+}

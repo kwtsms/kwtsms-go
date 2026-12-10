@@ -106,5 +106,20 @@ func (c *KwtSMS) request(endpoint string, payload map[string]any) (map[string]an
 	entry.OK = result == "OK"
 	writeLog(c.logFile, entry)
 
+	// 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
+	preferExactCredits(data)
+
 	return data, nil
+}
+
+// preferExactCredits sets each plain credit key to its *-exact value when that
+// is present and numeric; the *-exact keys stay. Answers without them are unchanged.
+// 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
+func preferExactCredits(data map[string]any) {
+	for _, k := range []string{"available", "purchased", "points-charged", "balance-after"} {
+		switch data[k+"-exact"].(type) {
+		case float64, float32, int, int64, json.Number:
+			data[k] = data[k+"-exact"]
+		}
+	}
 }

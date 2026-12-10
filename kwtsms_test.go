@@ -374,3 +374,32 @@ func TestToStringSlice(t *testing.T) {
 		t.Errorf("toStringSlice(string) = %v, want []", got)
 	}
 }
+
+// 2026-12-08 14:24 +03: KWTSMS_TEST_MODE parsing, true/yes/on accepted (was only "1"), #2172
+func TestFromEnvTestModeValues(t *testing.T) {
+	cases := []struct {
+		val  string
+		set  bool
+		want bool
+	}{
+		{"1", true, true}, {"true", true, true}, {"TRUE", true, true}, {" yes ", true, true}, {"on", true, true},
+		{"0", true, false}, {"false", true, false}, {"", true, false}, {"", false, false},
+	}
+	for _, tc := range cases {
+		t.Setenv("KWTSMS_USERNAME", "u")
+		t.Setenv("KWTSMS_PASSWORD", "p")
+		if tc.set {
+			t.Setenv("KWTSMS_TEST_MODE", tc.val)
+		} else {
+			t.Setenv("KWTSMS_TEST_MODE", "")
+			_ = os.Unsetenv("KWTSMS_TEST_MODE")
+		}
+		c, err := FromEnv("/nonexistent/.env")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.testMode != tc.want {
+			t.Errorf("KWTSMS_TEST_MODE=%q (set=%v): testMode = %v, want %v", tc.val, tc.set, c.testMode, tc.want)
+		}
+	}
+}

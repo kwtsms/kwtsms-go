@@ -27,12 +27,17 @@ var APIErrors = map[string]string{
 	"ERR026": "This country is not activated on your account. Contact kwtSMS support to enable the destination country.",
 	"ERR027": "HTML tags are not allowed in the message. Remove any HTML content and try again.",
 	// 2026-10-22 15:33 +03: ERR028 is opt-in per account with a per-account window, not a fixed 15 s.
-	"ERR028":            "Sent to the same number too soon. Duplicate SMS protection is on for this account, so the whole request was rejected and nothing was charged. Wait for the account's window (10 seconds by default) before resending.",
-	"ERR029":            "Message ID does not exist or is incorrect.",
-	"ERR030":            "Message is stuck in the send queue with an error. Delete it at kwtsms.com → Queue to recover credits.",
-	"ERR031":            "Message rejected: bad language detected.",
-	"ERR032":            "Message rejected: spam detected.",
-	"ERR033":            "No active coverage found. Contact kwtSMS support.",
+	"ERR028": "Sent to the same number too soon. Duplicate SMS protection is on for this account, so the whole request was rejected and nothing was charged. Wait for the account's window (10 seconds by default) before resending.",
+	"ERR029": "Message ID does not exist or is incorrect.",
+	"ERR030": "Message is stuck in the send queue with an error. Delete it at kwtsms.com → Queue to recover credits.",
+	"ERR031": "Message rejected: bad language detected.",
+	"ERR032": "Message rejected: spam detected.",
+	"ERR033": "No active coverage found. Contact kwtSMS support.",
+	// 2026-12-08 14:24 +03: ERR034-ERR036 added from the API documentation (#sec-errors), #2172.
+	"ERR034":            "Your IP is a banned proxy or VPN. Send from a normal connection.",
+	"ERR035":            "Daily international SMS limit reached.",
+	"ERR036":            "Emoji are not supported.",
+	"ERR037":            "HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.", // 2026-12-10 10:13 +03: ERR037 added (live 2027-01-01), #466
 	"ERR_INVALID_INPUT": "One or more phone numbers are invalid. See details above.",
 }
 
