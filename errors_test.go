@@ -59,7 +59,7 @@ func TestAPIErrorsHasAllCodes(t *testing.T) {
 		"ERR011", "ERR012", "ERR013", "ERR019", "ERR020",
 		"ERR021", "ERR022", "ERR023", "ERR024", "ERR025",
 		"ERR026", "ERR027", "ERR028", "ERR029", "ERR030",
-		"ERR031", "ERR032", "ERR033", "ERR034", "ERR035", "ERR036", "ERR_INVALID_INPUT", // 2026-12-08 14:24 +03: #2172
+		"ERR031", "ERR032", "ERR033", "ERR034", "ERR035", "ERR036", "ERR037", "ERR_INVALID_INPUT", // 2026-12-08 14:24 +03: #2172; ERR037 2026-12-10 10:13 +03: #466
 	}
 	for _, code := range expected {
 		if _, ok := APIErrors[code]; !ok {

@@ -37,6 +37,7 @@ var APIErrors = map[string]string{
 	"ERR034":            "Your IP is a banned proxy or VPN. Send from a normal connection.",
 	"ERR035":            "Daily international SMS limit reached.",
 	"ERR036":            "Emoji are not supported.",
+	"ERR037":            "HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.", // 2026-12-10 10:13 +03: ERR037 added (live 2027-01-01), #466
 	"ERR_INVALID_INPUT": "One or more phone numbers are invalid. See details above.",
 }
 
