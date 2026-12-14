@@ -550,7 +550,7 @@ if result.Result == "OK" {
 }
 ```
 
-Set up low-balance alerts (e.g., when balance drops below 50 credits). Before bulk sends, estimate credit cost (number of recipients x pages per message) and warn if balance is insufficient.
+Set up low-balance alerts (e.g., when balance drops below 50 credits). Before bulk sends, estimate credit cost (number of recipients x pages per message) and warn if the saved balance is insufficient. Use the saved balance; do not call `Balance()` before every send.
 
 ### 4. Sender ID
 
