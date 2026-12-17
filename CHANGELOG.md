@@ -13,9 +13,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Credit values keep decimals: `PointsCharged` in `SendResult` and `BulkSendResult` is now `float64` (was `int`).
-
-### Changed
-
 - Credit values use the exact decimal values when the API sends them.
 
 ### Fixed
