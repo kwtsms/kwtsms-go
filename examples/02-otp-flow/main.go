@@ -20,7 +20,7 @@ func main() {
 	}
 
 	// The phone number to send the OTP to.
-	// 2026-11-05 07:14 +03: placeholder 965XXXXXXXX instead of a sample mobile number, int-testnumber.
+	// placeholder 965XXXXXXXX instead of a sample mobile number.
 	phone := "+965 XXXX XXXX"
 
 	// Step 1: Validate the phone number before sending.

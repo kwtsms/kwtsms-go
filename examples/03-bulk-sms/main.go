@@ -22,7 +22,7 @@ func main() {
 	//   +965...   -> strips the +
 	//   00965...  -> strips leading zeros
 	//   Arabic digits (٩٦٥...) -> converted to Latin digits
-	// 2026-11-05 07:14 +03: placeholder 965XXXXXXXX instead of a sample mobile number, int-testnumber.
+	// placeholder 965XXXXXXXX instead of a sample mobile number.
 	numbers := []string{
 		"+965XXXXXXXX",  // international format with +
 		"00965XXXXXXXX", // international format with 00

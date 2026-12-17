@@ -15,7 +15,7 @@
 // always UTC ISO-8601.
 package kwtsms
 
-// 2026-11-05 07:14 +03: placeholder 965XXXXXXXX instead of a sample mobile number (package doc and action text), int-testnumber.
+// placeholder 965XXXXXXXX instead of a sample mobile number (package doc and action text).
 
 import (
 	"fmt"
@@ -27,8 +27,8 @@ import (
 )
 
 // Version is the library version, sent in the User-Agent. The release workflow fails when it differs from the tag.
-// 2026-11-05 14:17 +03: now sent as kwtsms-go/<Version> so kwtSMS can count accounts per integration (#939).
-const Version = "0.5.0"
+// now sent as kwtsms-go/<Version> so kwtSMS can count accounts per integration.
+const Version = "0.6.0"
 
 // KwtSMS is the kwtSMS API client. Safe for concurrent use.
 type KwtSMS struct {
@@ -41,7 +41,7 @@ type KwtSMS struct {
 	mu         sync.Mutex
 	balance    *float64
 	purchased  *float64
-	userAgent  string // 2026-11-05 14:17 +03: User-Agent sent on every call (#939)
+	userAgent  string // User-Agent sent on every call
 }
 
 // Option configures a KwtSMS client.
@@ -53,7 +53,7 @@ func WithSenderID(id string) Option {
 }
 
 // WithTestMode enables test mode (messages queued but not delivered; credits held until you delete them from the Sending Queue).
-// 2026-10-22 15:33 +03: corrected; test sends hold credits, they are not free.
+// corrected; test sends hold credits, they are not free.
 func WithTestMode(enabled bool) Option {
 	return func(c *KwtSMS) { c.testMode = enabled }
 }
@@ -70,7 +70,7 @@ func WithHTTPClient(c *http.Client) Option {
 
 // WithAppName sets the product token of the calling app or plugin, e.g. "kwtsms-wordpress/3.5.2",
 // sent before the library token in the User-Agent. It is sanitized by BuildUserAgent.
-// 2026-11-05 14:17 +03: added for per-integration counts (#939).
+// added for per-integration counts.
 func WithAppName(name string) Option {
 	return func(k *KwtSMS) { k.userAgent = BuildUserAgent(name) }
 }
@@ -91,7 +91,7 @@ func New(username, password string, opts ...Option) (*KwtSMS, error) {
 		password: cr.Replace(password),
 		senderID: "KWT-SMS",
 		logFile:  "kwtsms.log",
-		// 2026-11-05 14:17 +03: library token by default; WithAppName prepends the caller's token (#939).
+		// library token by default; WithAppName prepends the caller's token.
 		userAgent: BuildUserAgent(""),
 	}
 	for _, opt := range opts {
@@ -104,7 +104,7 @@ func New(username, password string, opts ...Option) (*KwtSMS, error) {
 // a .env file. Pass "" for envFile to use the default ".env" path.
 //
 // Required env vars: KWTSMS_USERNAME, KWTSMS_PASSWORD
-// Optional: KWTSMS_SENDER_ID (default "KWT-SMS"), KWTSMS_TEST_MODE ("1" to enable),
+// Optional: KWTSMS_SENDER_ID (default "KWT-SMS"), KWTSMS_TEST_MODE ("1", "true", "yes" or "on" to enable),
 // KWTSMS_LOG_FILE (default "kwtsms.log")
 func FromEnv(envFile string) (*KwtSMS, error) {
 	if envFile == "" {
@@ -122,10 +122,15 @@ func FromEnv(envFile string) (*KwtSMS, error) {
 		return fallback
 	}
 
+	testMode := false
 	username := get("KWTSMS_USERNAME", "")
 	password := get("KWTSMS_PASSWORD", "")
 	senderID := get("KWTSMS_SENDER_ID", "KWT-SMS")
-	testMode := get("KWTSMS_TEST_MODE", "0") == "1"
+	// 1, true, yes, on (any case, trimmed) enable test mode; was == "1" only, so true sent live
+	switch strings.ToLower(strings.TrimSpace(get("KWTSMS_TEST_MODE", "0"))) {
+	case "1", "true", "yes", "on":
+		testMode = true
+	}
 	logFile := get("KWTSMS_LOG_FILE", "kwtsms.log")
 
 	var missing []string
@@ -534,7 +539,7 @@ func (c *KwtSMS) sendMulti(rawList []string, message string, sender string) (*Se
 }
 
 // RetryWait is how long SendWithRetry waits before resending after ERR028.
-// 2026-10-22 15:33 +03: added; replaces the hardcoded 16 s. ERR028 is opt-in per account
+// added; replaces the hardcoded 16 s. ERR028 is opt-in per account
 // (Duplicate SMS protection) and its window is set per account (10 seconds by default),
 // so set this to your account's window if you changed it.
 var RetryWait = 10 * time.Second
@@ -544,7 +549,7 @@ var RetryWait = 10 * time.Second
 // the same message within the account's window; the whole request was rejected and nothing was charged.
 // All other errors are returned immediately.
 func (c *KwtSMS) SendWithRetry(mobile string, message string, sender string, maxRetries int) (*SendResult, error) {
-	// 2026-10-22 15:33 +03: maxRetries <= 0 now means no retry (was a silent default of 3),
+	// maxRetries <= 0 now means no retry (was a silent default of 3),
 	// so retrying happens only when the caller asks for it.
 	if maxRetries < 0 {
 		maxRetries = 0
@@ -557,7 +562,7 @@ func (c *KwtSMS) SendWithRetry(mobile string, message string, sender string, max
 
 	retries := 0
 	for result.Code == "ERR028" && retries < maxRetries {
-		time.Sleep(RetryWait) // 2026-10-22 15:33 +03: was a hardcoded 16 s; the window is per account
+		time.Sleep(RetryWait) // was a hardcoded 16 s; the window is per account
 		result, err = c.Send(mobile, message, sender)
 		if err != nil {
 			return result, err
@@ -585,7 +590,7 @@ func (c *KwtSMS) sendBulk(numbers []string, message string, sender string) BulkS
 	var msgIDs []string
 	var errors []BatchError
 	totalNums := 0
-	// 2026-12-03 21:52 +03: float64, decimal credits (#2172)
+	// float64, decimal credits
 	totalPts := 0.0
 	var lastBalance *float64
 
@@ -719,7 +724,7 @@ func mapToSendResult(data map[string]any) *SendResult {
 	r.Description, _ = data["description"].(string)
 	r.MsgID, _ = data["msg-id"].(string)
 	r.Numbers = int(toFloat64(data["numbers"]))
-	r.PointsCharged = toFloat64(data["points-charged"]) // 2026-12-03 21:52 +03: no int cut (#2172)
+	r.PointsCharged = toFloat64(data["points-charged"]) // no int cut
 	r.BalanceAfter = toFloat64(data["balance-after"])
 	r.UnixTimestamp = int64(toFloat64(data["unix-timestamp"]))
 	return r

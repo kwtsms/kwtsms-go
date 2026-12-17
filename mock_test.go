@@ -126,9 +126,9 @@ func TestMockVerifyAuthError(t *testing.T) {
 	})
 }
 
-// 2026-11-05 07:14 +03: tests that send or validate a number take it from
+// tests that send or validate a number take it from
 // KWTSMS_TEST_NUMBER (testNumber, skips when unset); pass-through response
-// fields use testNumberPlaceholder. int-testnumber.
+// fields use testNumberPlaceholder..
 func TestMockSendSuccess(t *testing.T) {
 	n := testNumber(t)
 	handler := apiRouter(map[string]http.HandlerFunc{
@@ -287,7 +287,7 @@ func TestMockSendERR028RateLimit(t *testing.T) {
 		if result.Code != "ERR028" {
 			t.Errorf("code = %q, want ERR028", result.Code)
 		}
-		// 2026-10-22 15:33 +03: the action no longer names a fixed 15 s window.
+		// the action no longer names a fixed 15 s window.
 		if !strings.Contains(result.Action, "too soon") {
 			t.Errorf("action should say too soon: %q", result.Action)
 		}
@@ -623,8 +623,8 @@ func TestMockHTTP4xxWithJSON(t *testing.T) {
 	})
 }
 
-// 2026-11-05 08:02 +03: offline replacement for the removed live 250-number send (Boss 07:24,
-// int-testnumber). The numbers are generated at runtime and only reach the mock server.
+// offline replacement for the removed live 250-number send.
+// The numbers are generated at runtime and only reach the mock server.
 func TestMockBulkSend250Batches(t *testing.T) {
 	var batchSizes []int
 	balance := 1000.0
@@ -673,4 +673,76 @@ func TestMockBulkSend250Batches(t *testing.T) {
 			t.Errorf("expected first batch msg-id, got %q", result.MsgID)
 		}
 	})
+}
+
+// prefer *-exact credit fields
+func TestMockVerifyExactCredits(t *testing.T) {
+	handler := apiRouter(map[string]http.HandlerFunc{
+		"balance": func(w http.ResponseWriter, r *http.Request) {
+			jsonResponse(w, map[string]any{
+				"result": "OK", "available": 44, "purchased": 0,
+				"available-exact": 44.5, "purchased-exact": 0,
+			})
+		},
+	})
+	withMockServer(t, handler, func(c *KwtSMS) {
+		ok, balance, err := c.Verify()
+		if err != nil || !ok {
+			t.Fatalf("Verify: ok=%v err=%v", ok, err)
+		}
+		if balance != 44.5 {
+			t.Errorf("balance = %v, want 44.5", balance)
+		}
+		if cb := c.CachedBalance(); cb == nil || *cb != 44.5 {
+			t.Error("CachedBalance should be 44.5")
+		}
+	})
+}
+
+// prefer *-exact credit fields
+func TestMockVerifyNoExactUnchanged(t *testing.T) {
+	handler := apiRouter(map[string]http.HandlerFunc{
+		"balance": func(w http.ResponseWriter, r *http.Request) {
+			jsonResponse(w, map[string]any{"result": "OK", "available": 44, "purchased": 7})
+		},
+	})
+	withMockServer(t, handler, func(c *KwtSMS) {
+		_, balance, _ := c.Verify()
+		if balance != 44 {
+			t.Errorf("balance = %v, want 44", balance)
+		}
+		if cp := c.CachedPurchased(); cp == nil || *cp != 7 {
+			t.Error("CachedPurchased should be 7")
+		}
+	})
+}
+
+// prefer *-exact credit fields
+func TestMockRawMapAndSendResultExact(t *testing.T) {
+	body := map[string]any{
+		"result": "OK", "msg-id": "x", "numbers": 1,
+		"points-charged": 3, "balance-after": 44,
+		"points-charged-exact": 2.5, "balance-after-exact": 44.5,
+	}
+	handler := apiRouter(map[string]http.HandlerFunc{
+		"status": func(w http.ResponseWriter, r *http.Request) { jsonResponse(w, body) },
+	})
+	withMockServer(t, handler, func(c *KwtSMS) {
+		raw := c.Status("x")
+		if raw["points-charged"] != 2.5 || raw["balance-after"] != 44.5 {
+			t.Errorf("raw map not exact: %v", raw)
+		}
+		if raw["points-charged-exact"] != 2.5 {
+			t.Error("exact key must stay")
+		}
+		r := mapToSendResult(raw)
+		if r.PointsCharged != 2.5 || r.BalanceAfter != 44.5 {
+			t.Errorf("SendResult = %v / %v", r.PointsCharged, r.BalanceAfter)
+		}
+	})
+	plain := map[string]any{"points-charged": 3.0, "balance-after": 44.0}
+	preferExactCredits(plain)
+	if plain["points-charged"] != 3.0 || plain["balance-after"] != 44.0 {
+		t.Errorf("plain answer changed: %v", plain)
+	}
 }

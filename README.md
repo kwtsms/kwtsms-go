@@ -101,7 +101,7 @@ Set these environment variables or create a `.env` file in your project root:
 KWTSMS_USERNAME=go_api_user
 KWTSMS_PASSWORD=go_api_pass
 KWTSMS_SENDER_ID=YOUR-SENDERID
-KWTSMS_TEST_MODE=1
+KWTSMS_TEST_MODE=1                # 1, true, yes or on (any case, spaces ignored) = test mode; any other value or unset = live
 KWTSMS_LOG_FILE=kwtsms.log
 ```
 
@@ -550,7 +550,7 @@ if result.Result == "OK" {
 }
 ```
 
-Set up low-balance alerts (e.g., when balance drops below 50 credits). Before bulk sends, estimate credit cost (number of recipients x pages per message) and warn if balance is insufficient.
+Set up low-balance alerts (e.g., when balance drops below 50 credits). Before bulk sends, estimate credit cost (number of recipients x pages per message) and warn if the saved balance is insufficient. Use the saved balance; do not call `Balance()` before every send.
 
 ### 4. Sender ID
 
