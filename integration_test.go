@@ -2,8 +2,8 @@
 
 package kwtsms
 
-// 2026-11-05 08:02 +03: fmt dropped, its only use was the removed live bulk test (int-testnumber).
-// 2026-11-07 00:03 +03: strings dropped, its only use was the removed live wrong-credentials test (task neg-auth-tests).
+// fmt dropped, its only use was the removed live bulk test.
+// strings dropped, its only use was the removed live wrong-credentials test.
 import (
 	"os"
 	"testing"
@@ -49,7 +49,7 @@ func TestIntegrationVerifySuccess(t *testing.T) {
 	t.Logf("Balance: %.2f", balance)
 }
 
-// 2026-11-07 00:03 +03: wrong-credential test mocked; live failed logins trip the security log (task neg-auth-tests).
+// wrong-credential test mocked; live failed logins trip the security log.
 // TestIntegrationVerifyWrongCredentials removed: covered offline by TestMockVerifyAuthError (mock_test.go).
 
 func TestIntegrationBalance(t *testing.T) {
@@ -64,9 +64,9 @@ func TestIntegrationBalance(t *testing.T) {
 	}
 }
 
-// 2026-11-05 07:14 +03: tests below that need a number take it from
+// tests below that need a number take it from
 // KWTSMS_TEST_NUMBER (testNumber, skips when unset); variants built at runtime;
-// failure messages name the case, not the number. int-testnumber.
+// failure messages name the case, not the number..
 func TestIntegrationSendValidKuwaitNumber(t *testing.T) {
 	c := getIntegrationClient(t)
 	n := testNumber(t)
@@ -255,7 +255,7 @@ func TestIntegrationValidate(t *testing.T) {
 	t.Logf("Validate OK=%v ER=%v NR=%v Rejected=%d Error=%s",
 		result.OK, result.ER, result.NR, len(result.Rejected), result.Error)
 
-	// 2026-11-06 11:13 +03: 2 rejected, not 1: the client now refuses Kuwait numbers with an invalid mobile prefix
+	// 2 rejected, not 1: the client now refuses Kuwait numbers with an invalid mobile prefix
 	// (+965 1xxxxxxx) locally, besides the e-mail address. Test was stale; found in the 0.5.0 release check.
 	if len(result.Rejected) != 2 {
 		t.Errorf("expected 2 rejected (invalid Kuwait prefix, email), got %d", len(result.Rejected))
@@ -304,6 +304,6 @@ func TestIntegrationSendWrongSenderID(t *testing.T) {
 	}
 }
 
-// 2026-11-05 08:02 +03: TestIntegrationBulkSend250 removed (Boss 07:24, int-testnumber). It sent test=1
+// TestIntegrationBulkSend250 removed. It sent test=1
 // to 251 generated Kuwait numbers (real people, 250+ credits held). Batching of 200 is covered offline
 // by TestMockBulkSend250Batches in mock_test.go; live tests send only to KWTSMS_TEST_NUMBER.

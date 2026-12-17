@@ -18,7 +18,7 @@ jobs:
         with:
           go-version: '1.22'
 
-      # 2026-11-05 14:18 +03: Version is sent in the User-Agent, so it must equal the tag (#939).
+      # Version is sent in the User-Agent, so it must equal the tag.
       - name: Check Version matches the tag
         run: |
           v=$(grep -oE '^const Version = "[^"]+"' kwtsms.go | cut -d'"' -f2)

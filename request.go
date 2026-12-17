@@ -19,7 +19,7 @@ var httpClient = &http.Client{
 // BuildUserAgent returns the User-Agent "[app token ]kwtsms-go/<Version>". The app token is caller input:
 // anything outside printable ASCII is removed (CR/LF would split the header), whitespace runs become '-',
 // leading/trailing '-' are trimmed, and it is cut to 64 characters. Empty means the library token only.
-// 2026-11-05 14:17 +03: added so kwtSMS can count accounts per integration (#939).
+// added so kwtSMS can count accounts per integration.
 func BuildUserAgent(appName string) string {
 	var b strings.Builder
 	for _, r := range appName {
@@ -39,7 +39,7 @@ func BuildUserAgent(appName string) string {
 }
 
 // UserAgent returns the User-Agent this client sends on every API call.
-// 2026-11-05 14:17 +03: added for per-integration counts (#939).
+// added for per-integration counts.
 func (c *KwtSMS) UserAgent() string {
 	if c.userAgent == "" {
 		return BuildUserAgent("")
@@ -71,7 +71,7 @@ func (c *KwtSMS) request(endpoint string, payload map[string]any) (map[string]an
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
-	// 2026-11-05 14:17 +03: kwtsms-go/<Version>, app token first when given (#939).
+	// kwtsms-go/<Version>, app token first when given.
 	req.Header.Set("User-Agent", c.UserAgent())
 
 	hc := httpClient
@@ -106,7 +106,7 @@ func (c *KwtSMS) request(endpoint string, payload map[string]any) (map[string]an
 	entry.OK = result == "OK"
 	writeLog(c.logFile, entry)
 
-	// 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
+	// prefer *-exact credit fields
 	preferExactCredits(data)
 
 	return data, nil
@@ -114,7 +114,7 @@ func (c *KwtSMS) request(endpoint string, payload map[string]any) (map[string]an
 
 // preferExactCredits sets each plain credit key to its *-exact value when that
 // is present and numeric; the *-exact keys stay. Answers without them are unchanged.
-// 2026-12-09 15:34 +03: prefer *-exact credit fields (#2172)
+// prefer *-exact credit fields
 func preferExactCredits(data map[string]any) {
 	for _, k := range []string{"available", "purchased", "points-charged", "balance-after"} {
 		switch data[k+"-exact"].(type) {

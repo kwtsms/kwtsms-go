@@ -126,9 +126,9 @@ func TestMockVerifyAuthError(t *testing.T) {
 	})
 }
 
-// 2026-11-05 07:14 +03: tests that send or validate a number take it from
+// tests that send or validate a number take it from
 // KWTSMS_TEST_NUMBER (testNumber, skips when unset); pass-through response
-// fields use testNumberPlaceholder. int-testnumber.
+// fields use testNumberPlaceholder..
 func TestMockSendSuccess(t *testing.T) {
 	n := testNumber(t)
 	handler := apiRouter(map[string]http.HandlerFunc{
@@ -287,7 +287,7 @@ func TestMockSendERR028RateLimit(t *testing.T) {
 		if result.Code != "ERR028" {
 			t.Errorf("code = %q, want ERR028", result.Code)
 		}
-		// 2026-10-22 15:33 +03: the action no longer names a fixed 15 s window.
+		// the action no longer names a fixed 15 s window.
 		if !strings.Contains(result.Action, "too soon") {
 			t.Errorf("action should say too soon: %q", result.Action)
 		}
@@ -623,8 +623,8 @@ func TestMockHTTP4xxWithJSON(t *testing.T) {
 	})
 }
 
-// 2026-11-05 08:02 +03: offline replacement for the removed live 250-number send (Boss 07:24,
-// int-testnumber). The numbers are generated at runtime and only reach the mock server.
+// offline replacement for the removed live 250-number send.
+// The numbers are generated at runtime and only reach the mock server.
 func TestMockBulkSend250Batches(t *testing.T) {
 	var batchSizes []int
 	balance := 1000.0
@@ -675,7 +675,7 @@ func TestMockBulkSend250Batches(t *testing.T) {
 	})
 }
 
-// 2026-12-09 15:35 +03: prefer *-exact credit fields (#2172)
+// prefer *-exact credit fields
 func TestMockVerifyExactCredits(t *testing.T) {
 	handler := apiRouter(map[string]http.HandlerFunc{
 		"balance": func(w http.ResponseWriter, r *http.Request) {
@@ -699,7 +699,7 @@ func TestMockVerifyExactCredits(t *testing.T) {
 	})
 }
 
-// 2026-12-09 15:35 +03: prefer *-exact credit fields (#2172)
+// prefer *-exact credit fields
 func TestMockVerifyNoExactUnchanged(t *testing.T) {
 	handler := apiRouter(map[string]http.HandlerFunc{
 		"balance": func(w http.ResponseWriter, r *http.Request) {
@@ -717,7 +717,7 @@ func TestMockVerifyNoExactUnchanged(t *testing.T) {
 	})
 }
 
-// 2026-12-09 15:35 +03: prefer *-exact credit fields (#2172)
+// prefer *-exact credit fields
 func TestMockRawMapAndSendResultExact(t *testing.T) {
 	body := map[string]any{
 		"result": "OK", "msg-id": "x", "numbers": 1,

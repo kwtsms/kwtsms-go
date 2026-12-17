@@ -62,7 +62,7 @@ func TestFindCountryCode(t *testing.T) {
 		input string
 		want  string
 	}{
-		// 2026-11-05 07:14 +03: placeholder, prefix lookup only, int-testnumber
+		// placeholder, prefix lookup only
 		{testNumberPlaceholder, "965"}, // Kuwait (3-digit)
 		{"966559876543", "966"},        // Saudi (3-digit)
 		{"44712345678", "44"},          // UK (2-digit)
@@ -236,11 +236,11 @@ func TestValidatePhoneFormatGCC(t *testing.T) {
 	}
 }
 
-// 2026-11-05 07:14 +03: Kuwait cases moved here from the tables above; the
+// Kuwait cases moved here from the tables above; the
 // number comes from KWTSMS_TEST_NUMBER (testNumber, skips when unset) and its
 // format variants are built at runtime. Invalid-length samples changed to
 // 9655123456 / 965512345678. Subtest names and failure messages never contain
-// the number. int-testnumber.
+// the number..
 func TestNormalizePhoneKuwaitVariants(t *testing.T) {
 	n := testNumber(t)
 	cc, a, b := splitKW(n)
@@ -269,8 +269,8 @@ func TestNormalizePhoneKuwaitVariants(t *testing.T) {
 	}
 }
 
-// 2026-11-05 07:14 +03: Kuwait valid cases for ValidatePhoneFormat and
-// ValidatePhoneInput, from KWTSMS_TEST_NUMBER. int-testnumber.
+// Kuwait valid cases for ValidatePhoneFormat and
+// ValidatePhoneInput, from KWTSMS_TEST_NUMBER..
 func TestValidatePhoneKuwaitTestNumber(t *testing.T) {
 	n := testNumber(t)
 	if err := ValidatePhoneFormat(n); err != "" {
@@ -297,10 +297,10 @@ func TestValidatePhoneKuwaitTestNumber(t *testing.T) {
 	}
 }
 
-// 2026-11-05 11:37 +03: the valid-prefix cases (4, 5, 6, 9) used sequential sample mobiles that
+// the valid-prefix cases (4, 5, 6, 9) used sequential sample mobiles that
 // may belong to real people. They are built at runtime from KWTSMS_TEST_NUMBER:
 // each prefix plus the test number's last 7 digits, checked locally, never sent
-// or printed. int-testnumber.
+// or printed..
 func TestKuwaitValidPrefixes(t *testing.T) {
 	n := testNumber(t)
 	for _, p := range []string{"4", "5", "6", "9"} {

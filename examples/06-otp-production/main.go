@@ -17,7 +17,7 @@
 //	curl -X POST http://localhost:8080/otp/verify -d '{"phone":"965XXXXXXXX","code":"123456"}'
 package main
 
-// 2026-11-05 07:14 +03: placeholder 965XXXXXXXX instead of a sample mobile number (package doc and action text), int-testnumber.
+// placeholder 965XXXXXXXX instead of a sample mobile number (package doc and action text).
 
 import (
 	"crypto/rand"

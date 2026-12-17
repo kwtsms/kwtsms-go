@@ -144,7 +144,7 @@ func TestSendWithEmailInput(t *testing.T) {
 }
 
 func TestSendWithEmptyMessage(t *testing.T) {
-	// 2026-11-05 07:14 +03: number from KWTSMS_TEST_NUMBER (skips when unset), int-testnumber
+	// number from KWTSMS_TEST_NUMBER (skips when unset)
 	n := testNumber(t)
 	c, _ := New("user", "pass", WithLogFile(""))
 
@@ -159,7 +159,7 @@ func TestSendWithEmptyMessage(t *testing.T) {
 }
 
 func TestSendDeduplicatesNumbers(t *testing.T) {
-	// 2026-11-05 07:14 +03: number from KWTSMS_TEST_NUMBER (skips when unset), int-testnumber
+	// number from KWTSMS_TEST_NUMBER (skips when unset)
 	n := testNumber(t)
 	// These all normalize to the same number
 	mobiles := []string{"+" + n, "00" + n, n}
@@ -297,7 +297,7 @@ func TestMockedAPIErrors(t *testing.T) {
 	}
 }
 
-// 2026-12-03 21:53 +03: decimal credits are kept, not cut to int (#2172)
+// decimal credits are kept, not cut to int
 func TestMapToSendResultDecimalCredits(t *testing.T) {
 	r := mapToSendResult(map[string]any{"result": "OK", "points-charged": 1.5, "balance-after": 998.5})
 	if r.PointsCharged != 1.5 || r.BalanceAfter != 998.5 {
@@ -375,7 +375,7 @@ func TestToStringSlice(t *testing.T) {
 	}
 }
 
-// 2026-12-08 14:24 +03: KWTSMS_TEST_MODE parsing, true/yes/on accepted (was only "1"), #2172
+// KWTSMS_TEST_MODE parsing, true/yes/on accepted (was only "1")
 func TestFromEnvTestModeValues(t *testing.T) {
 	cases := []struct {
 		val  string

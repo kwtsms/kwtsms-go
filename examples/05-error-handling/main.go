@@ -39,7 +39,7 @@ func main() {
 	}
 
 	// A valid phone passes validation and returns a normalized form.
-	// 2026-11-05 07:14 +03: placeholder 965XXXXXXXX instead of a sample mobile number, int-testnumber.
+	// placeholder 965XXXXXXXX instead of a sample mobile number.
 	v := kwtsms.ValidatePhoneInput("+965 XXXX-XXXX")
 	if v.Valid {
 		fmt.Printf("  [OK]       %q -> normalized: %s\n", "+965 XXXX-XXXX", v.Normalized)

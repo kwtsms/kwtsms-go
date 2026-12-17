@@ -31,7 +31,7 @@ var (
 	username = "your_api_username"
 	password = "your_api_password"
 	senderID = "KWT-SMS"
-	testMode = "1" // "1" = test (queued, not delivered; credits held until you delete it from the Sending Queue). 2026-10-22 15:33 +03: corrected, test sends are not free
+	testMode = "1" // "1" = test (queued, not delivered; credits held until you delete it from the Sending Queue). Test sends are not free.
 	//                "0" = live (delivered to handsets, credits consumed)
 )
 
@@ -156,7 +156,7 @@ func validateNumbers() {
 	fmt.Println("=== 4. Validate Phone Numbers ===")
 
 	// Comma-separated list of numbers to check
-	// 2026-11-05 07:14 +03: placeholder 965XXXXXXXX instead of a sample mobile number, int-testnumber.
+	// placeholder 965XXXXXXXX instead of a sample mobile number.
 	numbers := "965XXXXXXXX,966558724477,123"
 
 	data, err := callAPI("validate", map[string]any{
