@@ -28,7 +28,7 @@ import (
 
 // Version is the library version, sent in the User-Agent. The release workflow fails when it differs from the tag.
 // now sent as kwtsms-go/<Version> so kwtSMS can count accounts per integration.
-const Version = "0.5.0"
+const Version = "0.6.0"
 
 // KwtSMS is the kwtSMS API client. Safe for concurrent use.
 type KwtSMS struct {
