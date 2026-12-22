@@ -24,11 +24,12 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 // Version is the library version, sent in the User-Agent. The release workflow fails when it differs from the tag.
 // now sent as kwtsms-go/<Version> so kwtSMS can count accounts per integration.
-const Version = "0.6.1"
+const Version = "0.7.0"
 
 // KwtSMS is the kwtSMS API client. Safe for concurrent use.
 type KwtSMS struct {
@@ -42,6 +43,7 @@ type KwtSMS struct {
 	balance    *float64
 	purchased  *float64
 	userAgent  string // User-Agent sent on every call
+	refs       refStore
 }
 
 // Option configures a KwtSMS client.
@@ -409,18 +411,40 @@ func (c *KwtSMS) Validate(phones []string) ValidateResult {
 //
 // sender overrides the default sender ID for this call. Pass "" to use the default.
 //
-// For <= 200 numbers, returns a SendResult. For > 200 numbers, returns a BulkSendResult
-// (accessed via the Bulk field).
+// For <= 200 numbers, returns a SendResult. For > 200 numbers, the SendResult holds the
+// totals of all batches and Errors lists the failed ones.
+//
+// Code "UNKNOWN_OUTCOME" means the message may have been accepted: check your account
+// before you send it again.
 func (c *KwtSMS) Send(mobile string, message string, sender string) (*SendResult, error) {
-	return c.sendMulti(strings.Split(mobile, ","), message, sender)
+	return c.sendMulti(strings.Split(mobile, ","), message, sender, nil)
+}
+
+// SendWithRef is Send with a client reference, for at most 200 numbers.
+//
+// clientRef (1 to 128 characters) is kept in memory by this client and never sent to the API.
+// A repeat after an OK or UNKNOWN_OUTCOME result returns that result and sends nothing; a
+// repeat while the first send runs returns SEND_IN_PROGRESS. Other errors free the
+// reference. The last 1000 references are kept.
+func (c *KwtSMS) SendWithRef(mobile, message, sender, clientRef string) (*SendResult, error) {
+	return c.sendMulti(strings.Split(mobile, ","), message, sender, &clientRef)
 }
 
 // SendMulti sends an SMS to multiple numbers provided as a slice.
 func (c *KwtSMS) SendMulti(mobiles []string, message string, sender string) (*SendResult, error) {
-	return c.sendMulti(mobiles, message, sender)
+	return c.sendMulti(mobiles, message, sender, nil)
 }
 
-func (c *KwtSMS) sendMulti(rawList []string, message string, sender string) (*SendResult, error) {
+// refError is a local refusal of a client reference: nothing was sent.
+func refError(desc string) *SendResult {
+	return &SendResult{Result: "ERROR", Code: "ERR_INVALID_INPUT", Description: desc, Action: APIErrors["ERR_INVALID_INPUT"]}
+}
+
+func (c *KwtSMS) sendMulti(rawList []string, message string, sender string, clientRef *string) (*SendResult, error) {
+	if clientRef != nil && (*clientRef == "" || utf8.RuneCountInString(*clientRef) > clientRefMaxLen) {
+		return refError("clientRef must be 1 to 128 characters. Nothing was sent."), nil
+	}
+
 	effectiveSender := sender
 	if effectiveSender == "" {
 		effectiveSender = c.senderID
@@ -479,6 +503,10 @@ func (c *KwtSMS) sendMulti(rawList []string, message string, sender string) (*Se
 	}
 
 	if len(validNumbers) > 200 {
+		if clientRef != nil {
+			return refError("clientRef works for at most 200 numbers per call. Nothing was sent."), nil
+		}
+
 		bulk := c.sendBulk(validNumbers, cleaned, effectiveSender)
 		if len(invalid) > 0 {
 			bulk.Invalid = invalid
@@ -489,6 +517,16 @@ func (c *KwtSMS) sendMulti(rawList []string, message string, sender string) (*Se
 			Numbers:       bulk.Numbers,
 			PointsCharged: bulk.PointsCharged,
 			Invalid:       invalid,
+			Errors:        bulk.Errors,
+		}
+		// Nothing accepted and a batch lost: the top level must not read as safe to resend.
+		if len(bulk.MsgIDs) == 0 {
+			for _, e := range bulk.Errors {
+				if e.Code == "UNKNOWN_OUTCOME" {
+					r.Code, r.Description, r.Action = e.Code, e.Description, APIErrors[e.Code]
+					break
+				}
+			}
 		}
 		if bulk.BalanceAfter != nil {
 			r.BalanceAfter = *bulk.BalanceAfter
@@ -509,16 +547,37 @@ func (c *KwtSMS) sendMulti(rawList []string, message string, sender string) (*Se
 		payload["test"] = "0"
 	}
 
+	var result *SendResult
+	if clientRef != nil {
+		if early := c.refs.begin(*clientRef); early != nil {
+			early.Invalid = invalid
+			return early, nil
+		}
+		// Deferred so a panic in a custom transport does not leave the reference pending.
+		defer func() { c.refs.end(*clientRef, result) }()
+	}
+
+	result = c.sendOne(payload)
+	// The stored copy has no Invalid list; each call reports its own.
+	out := *result
+	out.Invalid = invalid
+	return &out, nil
+}
+
+// sendOne makes one send call and turns every failure into a result.
+func (c *KwtSMS) sendOne(payload map[string]any) *SendResult {
 	data, err := c.request("send", payload)
 	if err != nil {
-		r := &SendResult{
-			Result:      "ERROR",
-			Code:        "NETWORK",
-			Description: err.Error(),
-			Action:      "Check your internet connection and try again.",
-			Invalid:     invalid,
+		code, action := "NETWORK", "Check your internet connection and try again."
+		if isUnknownOutcome(err) {
+			code, action = "UNKNOWN_OUTCOME", APIErrors["UNKNOWN_OUTCOME"]
 		}
-		return r, nil
+		return &SendResult{
+			Result:      "ERROR",
+			Code:        code,
+			Description: err.Error(),
+			Action:      action,
+		}
 	}
 
 	result := mapToSendResult(data)
@@ -531,11 +590,7 @@ func (c *KwtSMS) sendMulti(rawList []string, message string, sender string) (*Se
 		result.Action, _ = data["action"].(string)
 	}
 
-	if len(invalid) > 0 {
-		result.Invalid = invalid
-	}
-
-	return result, nil
+	return result
 }
 
 // RetryWait is how long SendWithRetry waits before resending after ERR028.
@@ -614,9 +669,14 @@ func (c *KwtSMS) sendBulk(numbers []string, message string, sender string) BulkS
 			var err error
 			data, err = c.request("send", payload)
 			if err != nil {
+				// A lost batch is reported and never resent; the next batch still goes.
+				code := "NETWORK"
+				if isUnknownOutcome(err) {
+					code = "UNKNOWN_OUTCOME"
+				}
 				errors = append(errors, BatchError{
 					Batch:       i + 1,
-					Code:        "NETWORK",
+					Code:        code,
 					Description: err.Error(),
 				})
 				data = nil

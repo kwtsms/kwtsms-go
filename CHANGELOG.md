@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-10
+
+### Added
+- `UNKNOWN_OUTCOME` result when a send may have reached kwtSMS but the answer was lost. Check your account before you send again.
+- `SendWithRef`: an optional client reference, so a repeated call does not send the same message twice.
+- `SendResult.Errors` lists the failed batches of a send to more than 200 numbers.
+
 ## [0.6.1] - 2026-12-24
 
 ### Changed

@@ -3,10 +3,14 @@ package kwtsms
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/http/httptrace"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -47,6 +51,43 @@ func (c *KwtSMS) UserAgent() string {
 	return c.userAgent
 }
 
+// unknownOutcomeError marks a send that failed after it may have reached kwtSMS.
+type unknownOutcomeError struct{ err error }
+
+func (e *unknownOutcomeError) Error() string { return e.err.Error() }
+func (e *unknownOutcomeError) Unwrap() error { return e.err }
+
+// outcomeError marks err as unknown for the send call; other calls keep the plain error.
+func outcomeError(endpoint string, err error) error {
+	if endpoint == "send" {
+		return &unknownOutcomeError{err}
+	}
+	return err
+}
+
+// connTrace records how far a request got, to tell a failed connection from a lost answer.
+type connTrace struct{ wanted, got int32 }
+
+func (t *connTrace) attach(req *http.Request) *http.Request {
+	return req.WithContext(httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{
+		GetConn: func(string) { atomic.StoreInt32(&t.wanted, 1) },
+		GotConn: func(httptrace.GotConnInfo) { atomic.StoreInt32(&t.got, 1) },
+	}))
+}
+
+// neverSent is true only when the request cannot have left: no connection was ever obtained.
+func (t *connTrace) neverSent(err error) bool {
+	if atomic.LoadInt32(&t.got) == 1 {
+		return false
+	}
+	if atomic.LoadInt32(&t.wanted) == 1 {
+		return true
+	}
+	// A custom transport may not report to the trace; a dial error is still certain.
+	var op *net.OpError
+	return errors.As(err, &op) && op.Op == "dial"
+}
+
 // request POSTs JSON to a kwtSMS API endpoint and returns the parsed response.
 // It reads 4xx/5xx response bodies (kwtSMS returns JSON error details in 403s).
 // Logs every call to logFile if provided. Password is always masked in logs.
@@ -79,11 +120,16 @@ func (c *KwtSMS) request(endpoint string, payload map[string]any) (map[string]an
 		hc = c.httpClient
 	}
 
-	resp, err := hc.Do(req)
+	var trace connTrace
+	resp, err := hc.Do(trace.attach(req))
 	if err != nil {
 		entry.Error = fmt.Sprintf("Network error: %v", err)
 		writeLog(c.logFile, entry)
-		return nil, fmt.Errorf("network error: %w", err)
+		netErr := fmt.Errorf("network error: %w", err)
+		if trace.neverSent(err) {
+			return nil, netErr
+		}
+		return nil, outcomeError(endpoint, netErr)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -91,20 +137,31 @@ func (c *KwtSMS) request(endpoint string, payload map[string]any) (map[string]an
 	if err != nil {
 		entry.Error = fmt.Sprintf("Failed to read response: %v", err)
 		writeLog(c.logFile, entry)
-		return nil, fmt.Errorf("failed to read response: %w", err)
+		return nil, outcomeError(endpoint, fmt.Errorf("failed to read response: %w", err))
 	}
 
 	var data map[string]any
 	if err := json.Unmarshal(raw, &data); err != nil {
 		entry.Error = fmt.Sprintf("Invalid JSON response: %v", err)
 		writeLog(c.logFile, entry)
-		return nil, fmt.Errorf("invalid JSON response: %w", err)
+		return nil, outcomeError(endpoint, fmt.Errorf("invalid JSON response (HTTP %d): %w", resp.StatusCode, err))
 	}
 
 	entry.Response = data
 	result, _ := data["result"].(string)
 	entry.OK = result == "OK"
 	writeLog(c.logFile, entry)
+
+	// A send answer that says neither OK nor why it failed tells nothing about the message.
+	code, _ := data["code"].(string)
+	if endpoint == "send" && result != "OK" && !strings.HasPrefix(code, "ERR") {
+		if result != "ERROR" || resp.StatusCode >= 500 {
+			return nil, outcomeError(endpoint, fmt.Errorf("no result in response (HTTP %d)", resp.StatusCode))
+		}
+	}
+	if endpoint == "send" && result != "OK" && data != nil {
+		data["result"] = "ERROR"
+	}
 
 	// prefer *-exact credit fields
 	preferExactCredits(data)

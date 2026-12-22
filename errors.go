@@ -39,6 +39,9 @@ var APIErrors = map[string]string{
 	"ERR036":            "Emoji are not supported.",
 	"ERR037":            "HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.", // ERR037 added (live 2027-01-01)
 	"ERR_INVALID_INPUT": "One or more phone numbers are invalid. See details above.",
+	// Codes set by this library, not by the API.
+	"UNKNOWN_OUTCOME":  "The message may have been accepted. Check the Sending Queue or message reports in your kwtSMS account before you send it again.",
+	"SEND_IN_PROGRESS": "Wait for the first send to finish before you use this clientRef again.",
 }
 
 // InvalidEntry represents a phone number that failed local pre-validation.
@@ -60,6 +63,11 @@ type SendResult struct {
 	BalanceAfter  float64        `json:"balance-after,omitempty"`
 	UnixTimestamp int64          `json:"unix-timestamp,omitempty"`
 	Invalid       []InvalidEntry `json:"invalid,omitempty"`
+	// Errors lists the failed batches of a send to more than 200 numbers.
+	Errors []BatchError `json:"errors,omitempty"`
+	// AlreadySent and Note are set when SendWithRef returns an earlier OK result.
+	AlreadySent bool   `json:"already_sent,omitempty"`
+	Note        string `json:"note,omitempty"`
 }
 
 // BulkSendResult is the aggregated response from sending to >200 numbers.
