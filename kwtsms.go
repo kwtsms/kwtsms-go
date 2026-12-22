@@ -28,7 +28,7 @@ import (
 
 // Version is the library version, sent in the User-Agent. The release workflow fails when it differs from the tag.
 // now sent as kwtsms-go/<Version> so kwtSMS can count accounts per integration.
-const Version = "0.6.0"
+const Version = "0.6.1"
 
 // KwtSMS is the kwtSMS API client. Safe for concurrent use.
 type KwtSMS struct {
@@ -79,7 +79,7 @@ func WithAppName(name string) Option {
 //
 // username and password are your kwtSMS API credentials (not your account
 // mobile number). Options can override the default sender ID ("KWT-SMS"),
-// enable test mode, or change the log file path ("kwtsms.log").
+// enable test mode, or change the log file path ("").
 func New(username, password string, opts ...Option) (*KwtSMS, error) {
 	if username == "" || password == "" {
 		return nil, fmt.Errorf("username and password are required")
@@ -90,7 +90,7 @@ func New(username, password string, opts ...Option) (*KwtSMS, error) {
 		username: cr.Replace(username),
 		password: cr.Replace(password),
 		senderID: "KWT-SMS",
-		logFile:  "kwtsms.log",
+		logFile:  "",
 		// library token by default; WithAppName prepends the caller's token.
 		userAgent: BuildUserAgent(""),
 	}
@@ -105,7 +105,7 @@ func New(username, password string, opts ...Option) (*KwtSMS, error) {
 //
 // Required env vars: KWTSMS_USERNAME, KWTSMS_PASSWORD
 // Optional: KWTSMS_SENDER_ID (default "KWT-SMS"), KWTSMS_TEST_MODE ("1", "true", "yes" or "on" to enable),
-// KWTSMS_LOG_FILE (default "kwtsms.log")
+// KWTSMS_LOG_FILE (default: empty, no log file)
 func FromEnv(envFile string) (*KwtSMS, error) {
 	if envFile == "" {
 		envFile = ".env"
@@ -131,7 +131,7 @@ func FromEnv(envFile string) (*KwtSMS, error) {
 	case "1", "true", "yes", "on":
 		testMode = true
 	}
-	logFile := get("KWTSMS_LOG_FILE", "kwtsms.log")
+	logFile := get("KWTSMS_LOG_FILE", "")
 
 	var missing []string
 	if username == "" {

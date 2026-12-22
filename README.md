@@ -102,7 +102,7 @@ KWTSMS_USERNAME=go_api_user
 KWTSMS_PASSWORD=go_api_pass
 KWTSMS_SENDER_ID=YOUR-SENDERID
 KWTSMS_TEST_MODE=1                # 1, true, yes or on (any case, spaces ignored) = test mode; any other value or unset = live
-KWTSMS_LOG_FILE=kwtsms.log
+KWTSMS_LOG_FILE=
 ```
 
 ### Constructor
@@ -649,7 +649,7 @@ GO_USERNAME=go_user GO_PASSWORD=go_pass go test -v -tags integration ./...
 
 ## JSONL Logging
 
-Every API call is logged to `kwtsms.log` (configurable) as one JSON line. Passwords are always masked as `***`. Timestamps are UTC ISO-8601.
+No log file is written by default. To keep one, set `WithLogFile` or `KWTSMS_LOG_FILE` to a full path outside any web folder: it holds phone numbers and message texts. One JSON line per API call. Passwords are always masked as `***`. Timestamps are UTC ISO-8601.
 
 ```json
 {"ts":"2026-03-06T12:00:00Z","endpoint":"send","request":{"username":"go_user","password":"***","sender":"MY-APP","mobile":"965XXXXXXXX","message":"Hello","test":"1"},"response":{"result":"OK","msg-id":"abc123"},"ok":true}
