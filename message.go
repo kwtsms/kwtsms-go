@@ -6,7 +6,8 @@ import (
 	"unicode"
 )
 
-var htmlTagRe = regexp.MustCompile(`<[^>]+>`)
+// htmlTagRe: "<" must be followed by a letter, "/" + letter, "!" or "?", so "1 < 2" is kept.
+var htmlTagRe = regexp.MustCompile(`<(?:/?[A-Za-z]|[!?])[^>]*>`)
 
 // hiddenChars contains invisible characters that break SMS delivery.
 var hiddenChars = map[rune]bool{
@@ -52,6 +53,11 @@ func isEmoji(r rune) bool {
 		(cp >= 0x1F000 && cp <= 0x1F0FF) || // mahjong tiles + playing cards
 		(cp >= 0x1F1E0 && cp <= 0x1F1FF) || // regional indicator symbols (flags)
 		cp == 0x20E3 || // combining enclosing keycap
+		(cp >= 0x231A && cp <= 0x231B) || // watch, hourglass
+		(cp >= 0x23E9 && cp <= 0x23FA) || // media buttons, clocks
+		(cp >= 0x25FD && cp <= 0x25FE) || // small squares
+		(cp >= 0x2B1B && cp <= 0x2B1C) || // large squares
+		cp == 0x2B50 || cp == 0x2B55 || // star, circle
 		(cp >= 0xE0000 && cp <= 0xE007F) // tags block (subdivision flags)
 }
 
@@ -80,6 +86,8 @@ func isC0C1Control(r rune) bool {
 //
 // Arabic letters are NOT stripped. Arabic text is fully supported by kwtSMS.
 func CleanMessage(text string) string {
+	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
+
 	// 1. Convert Arabic-Indic and Extended Arabic-Indic digits to Latin
 	var b strings.Builder
 	b.Grow(len(text))

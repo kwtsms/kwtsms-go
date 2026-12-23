@@ -167,7 +167,7 @@ func NormalizePhone(phone string) string {
 	for _, r := range phone {
 		if latin, ok := arabicToLatin[r]; ok {
 			b.WriteRune(latin)
-		} else if unicode.IsDigit(r) {
+		} else if r >= '0' && r <= '9' { // ASCII only: the API refuses other digits
 			b.WriteRune(r)
 		}
 	}
@@ -214,6 +214,16 @@ func ValidatePhoneInput(phone string) PhoneValidation {
 		return PhoneValidation{
 			Valid: false,
 			Error: fmt.Sprintf("'%s' is an email address, not a phone number", raw),
+		}
+	}
+
+	// Dropping a digit of another script would change the number, so refuse it
+	for _, r := range raw {
+		if _, ok := arabicToLatin[r]; !ok && r > 127 && unicode.IsDigit(r) {
+			return PhoneValidation{
+				Valid: false,
+				Error: fmt.Sprintf("'%s' contains digits that are not supported. Use 0-9 or Arabic digits", raw),
+			}
 		}
 	}
 

@@ -15,7 +15,7 @@ var APIErrors = map[string]string{
 	"ERR009": "Message is empty. Provide a non-empty message text.",
 	"ERR010": "Account balance is zero. Recharge credits at kwtsms.com.",
 	"ERR011": "Insufficient balance for this send. Buy more credits at kwtsms.com.",
-	"ERR012": "Message is too long (over 6 SMS pages). Shorten your message.",
+	"ERR012": "Message is too long (over 7 SMS pages). Shorten your message.",
 	"ERR013": "Send queue is full (1000 messages). Wait a moment and try again.",
 	"ERR019": "No delivery reports found for this message.",
 	"ERR020": "Message ID does not exist. Make sure you saved the msg-id from the send response.",
