@@ -164,8 +164,14 @@ func (c *KwtSMS) request(endpoint string, payload map[string]any) (map[string]an
 	entry.OK = result == "OK"
 	writeLog(c.logFile, entry)
 
-	// A send answer that says neither OK nor why it failed tells nothing about the message.
 	code, _ := data["code"].(string)
+	// A null result, or OK from a server error, is no verdict on a send.
+	raw2, present := data["result"]
+	if endpoint == "send" && ((present && raw2 == nil) || (resp.StatusCode >= 500 && result == "OK")) {
+		return nil, outcomeError(endpoint, fmt.Errorf("no clear result in response (HTTP %d)", resp.StatusCode))
+	}
+
+	// A send answer that says neither OK nor why it failed tells nothing about the message.
 	if endpoint == "send" && result != "OK" && !strings.HasPrefix(code, "ERR") {
 		if result != "ERROR" || resp.StatusCode >= 500 {
 			return nil, outcomeError(endpoint, fmt.Errorf("no result in response (HTTP %d)", resp.StatusCode))

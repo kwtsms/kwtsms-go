@@ -457,3 +457,25 @@ func TestClientRefKeptAfterPanic(t *testing.T) {
 		t.Fatalf("%+v %v calls=%d", r, err, calls)
 	}
 }
+
+func TestSendRepliesThatAreNoVerdict(t *testing.T) {
+	cases := []struct {
+		status int
+		body   string
+	}{
+		{300, `{"result":"ERROR","code":"ERR010","description":"x"}`},
+		{307, `{"result":"ERROR","code":"ERR010","description":"x"}`},
+		{307, `{"result":"OK","msg-id":"m1","numbers":1,"points-charged":1,"balance-after":9}`},
+		{200, `{"result":null,"code":"ERR010"}`},
+		{500, `{"result":null,"code":"ERR010"}`},
+		{200, `{"result":null}`},
+		{500, `{"result":"OK","msg-id":"m1","numbers":1,"points-charged":1,"balance-after":9}`},
+		{503, `{"result":"ERROR","code":"X1"}`},
+	}
+	for _, c := range cases {
+		r, err := clientFor(t, reply(c.status, c.body)).Send(sampleNumber, "hi", "")
+		if err != nil || r.Code != "UNKNOWN_OUTCOME" {
+			t.Errorf("%d %s: %+v %v", c.status, c.body, r, err)
+		}
+	}
+}
