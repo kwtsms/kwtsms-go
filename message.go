@@ -1,13 +1,9 @@
 package kwtsms
 
 import (
-	"regexp"
 	"strings"
 	"unicode"
 )
-
-// htmlTagRe: "<" must be followed by a letter, "/" + letter, "!" or "?", so "1 < 2" is kept.
-var htmlTagRe = regexp.MustCompile(`<(?:/?[A-Za-z]|[!?])[^>]*>`)
 
 // hiddenChars contains invisible characters that break SMS delivery.
 var hiddenChars = map[rune]bool{
@@ -100,10 +96,7 @@ func CleanMessage(text string) string {
 	}
 	text = b.String()
 
-	// 2. Strip HTML tags
-	text = htmlTagRe.ReplaceAllString(text, "")
-
-	// 3. Remove emojis, hidden chars, directional chars, and C0/C1 controls
+	// 2. Remove emojis, hidden chars, directional chars, and C0/C1 controls
 	var out strings.Builder
 	out.Grow(len(text))
 	for _, r := range text {
@@ -126,5 +119,34 @@ func CleanMessage(text string) string {
 		out.WriteRune(r)
 	}
 
-	return out.String()
+	// 3. Strip HTML tags last: a removed character can sit inside a tag
+	return stripTags(out.String())
+}
+
+// stripTags removes HTML tags in one pass.
+// "<" opens a tag before a letter, "/" + letter, "!" or "?", so "1 < 2" is kept.
+// Checked at every ">" on the text kept so far, so removing one tag cannot leave another.
+func stripTags(text string) string {
+	out := make([]byte, 0, len(text))
+	start := -1 // position in out of the first open tag
+	for i := 0; i < len(text); i++ {
+		c := text[i]
+		if c == '>' && start >= 0 {
+			out = out[:start]
+			start = -1
+			continue
+		}
+		out = append(out, c)
+		n := len(out)
+		if start >= 0 || n < 2 {
+			continue
+		}
+		letter := (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+		if (letter || c == '!' || c == '?') && out[n-2] == '<' {
+			start = n - 2
+		} else if letter && n > 2 && out[n-2] == '/' && out[n-3] == '<' {
+			start = n - 3
+		}
+	}
+	return string(out)
 }

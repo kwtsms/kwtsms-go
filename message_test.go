@@ -81,6 +81,7 @@ func TestCleanMessageTagsEmojiAndLineEndings(t *testing.T) {
 	}
 	for in, want := range map[string]string{
 		"<b>x</b>": "x", "a<br/>b<!-- c -->": "ab",
+		"<<x>a href=http://e.example>": "", "<\u200bb>hi": "hi", "</<b>b>q": "q",
 		"\u231a\u23f0\u2b50\u2b55\u2b1b\u25fd": "",
 		"a\r\nb\rc":                            "a\nb\nc", "a\u061cb\u180ec\u0085d\u200ee": "abcde",
 	} {
