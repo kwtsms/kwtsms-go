@@ -430,3 +430,30 @@ func TestSendRedirectNotFollowed(t *testing.T) {
 		}
 	}
 }
+
+type panicTransport struct{ calls *int32 }
+
+func (t panicTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	atomic.AddInt32(t.calls, 1)
+	panic("boom")
+}
+
+func TestClientRefKeptAfterPanic(t *testing.T) {
+	var calls int32
+	c, err := New("u", "p", WithHTTPClient(&http.Client{Transport: panicTransport{&calls}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	func() {
+		defer func() {
+			if p := recover(); p != "boom" {
+				t.Errorf("panic did not reach the caller: %v", p)
+			}
+		}()
+		_, _ = c.SendWithRef(sampleNumber, "hi", "", "ref")
+	}()
+	r, err := c.SendWithRef(sampleNumber, "hi", "", "ref")
+	if err != nil || r.Code != "UNKNOWN_OUTCOME" || r.Action != APIErrors["UNKNOWN_OUTCOME"] || calls != 1 {
+		t.Fatalf("%+v %v calls=%d", r, err, calls)
+	}
+}

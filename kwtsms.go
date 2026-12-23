@@ -556,8 +556,15 @@ func (c *KwtSMS) sendMulti(rawList []string, message string, sender string, clie
 			early.Invalid = invalid
 			return early, nil
 		}
-		// Deferred so a panic in a custom transport does not leave the reference pending.
-		defer func() { c.refs.end(*clientRef, result) }()
+		// Deferred: a panic in a custom transport leaves no result. The request may be out,
+		// so the reference is kept as unknown and the panic goes on to the caller.
+		defer func() {
+			if result == nil {
+				result = &SendResult{Result: "ERROR", Code: "UNKNOWN_OUTCOME",
+					Description: "The send was interrupted.", Action: APIErrors["UNKNOWN_OUTCOME"]}
+			}
+			c.refs.end(*clientRef, result)
+		}()
 	}
 
 	result = c.sendOne(payload)
