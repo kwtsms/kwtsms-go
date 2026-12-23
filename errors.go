@@ -42,6 +42,7 @@ var APIErrors = map[string]string{
 	// Codes set by this library, not by the API.
 	"UNKNOWN_OUTCOME":  "The message may have been accepted. Check the Sending Queue or message reports in your kwtSMS account before you send it again.",
 	"SEND_IN_PROGRESS": "Wait for the first send to finish before you use this clientRef again.",
+	"REFERENCE_REUSED": "Use a new reference for each new message.",
 }
 
 // InvalidEntry represents a phone number that failed local pre-validation.

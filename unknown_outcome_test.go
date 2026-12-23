@@ -2,6 +2,7 @@ package kwtsms
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -260,7 +261,7 @@ func TestClientRefKeepsLast1000(t *testing.T) {
 	var s refStore
 	for i := 0; i <= clientRefMaxEntries; i++ {
 		ref := strings.Repeat("a", 1+i/100) + string(rune('0'+i%10)) + string(rune('0'+i/10%10))
-		if s.begin(ref) != nil {
+		if s.begin(ref, [32]byte{}) != nil {
 			t.Fatal("duplicate test ref")
 		}
 		s.end(ref, &SendResult{Result: "OK"})
@@ -309,5 +310,123 @@ func TestBulkNothingAccepted(t *testing.T) {
 	if err != nil || r.Result != "ERROR" || r.Code != "UNKNOWN_OUTCOME" || r.Description == "" ||
 		r.Action != APIErrors["UNKNOWN_OUTCOME"] || len(r.Errors) != 3 {
 		t.Fatalf("%+v %v", r, err)
+	}
+}
+
+func TestClientRefOtherContent(t *testing.T) {
+	var hits int32
+	release := make(chan struct{})
+	started := make(chan struct{}, 1)
+	c := clientFor(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		if atomic.AddInt32(&hits, 1) == 2 {
+			started <- struct{}{}
+			<-release
+		}
+		_, _ = io.WriteString(w, okBody)
+	})
+	c.httpClient.Timeout = 5 * time.Second
+	const other = "96550000002"
+	reused := func(mobile, message, sender, ref string) {
+		t.Helper()
+		r, err := c.SendWithRef(mobile, message, sender, ref)
+		if err != nil || r.Result != "ERROR" || r.Code != "REFERENCE_REUSED" ||
+			r.Description != "This client reference was already used for a different message." ||
+			r.Action != "Use a new reference for each new message." {
+			t.Errorf("%+v %v", r, err)
+		}
+	}
+
+	_, _ = c.SendWithRef(sampleNumber+","+other, "hi", "", "done")
+	reused(sampleNumber+","+other, "other code", "", "done")
+	reused(sampleNumber, "hi", "", "done")
+	reused(sampleNumber+","+other, "hi", "OTHER", "done")
+	c.testMode = false
+	reused(sampleNumber+","+other, "hi", "", "done")
+	c.testMode = true
+	// Order and duplicates of the numbers do not matter.
+	if r, _ := c.SendWithRef(other+",+"+sampleNumber+","+other, "hi", "", "done"); !r.AlreadySent {
+		t.Errorf("%+v", r)
+	}
+
+	done := make(chan *SendResult)
+	go func() { r, _ := c.SendWithRef(sampleNumber, "hi", "", "slow"); done <- r }()
+	<-started
+	reused(sampleNumber, "other", "", "slow")
+	close(release)
+	if r := <-done; r.Result != "OK" || atomic.LoadInt32(&hits) != 2 {
+		t.Errorf("%+v %d", r, hits)
+	}
+}
+
+func TestClientRefLimitKeepsRunning(t *testing.T) {
+	var s refStore
+	var h [32]byte
+	ok := &SendResult{Result: "OK"}
+	s.begin("slow", h)
+	for i := 0; i < clientRefMaxEntries+5; i++ {
+		ref := fmt.Sprint("n", i)
+		s.begin(ref, h)
+		s.end(ref, ok)
+	}
+	if r := s.begin("slow", h); r == nil || r.Code != "SEND_IN_PROGRESS" {
+		t.Fatalf("running reference dropped: %+v", r)
+	}
+	if len(s.m) != clientRefMaxEntries || len(s.order) != clientRefMaxEntries {
+		t.Fatal(len(s.m), len(s.order))
+	}
+}
+
+func TestClientRefGrowsWhenNothingFinished(t *testing.T) {
+	var s refStore
+	var h [32]byte
+	for i := 0; i < clientRefMaxEntries+2; i++ {
+		s.begin(fmt.Sprint("p", i), h)
+	}
+	if r := s.begin("p0", h); r == nil || r.Code != "SEND_IN_PROGRESS" {
+		t.Fatalf("running reference dropped: %+v", r)
+	}
+}
+
+func TestSendRedirectNotFollowed(t *testing.T) {
+	for _, status := range []int{301, 302, 303, 307, 308} {
+		var hits int32
+		h := func(w http.ResponseWriter, r *http.Request) {
+			_, _ = io.Copy(io.Discard, r.Body)
+			if atomic.AddInt32(&hits, 1) == 1 {
+				w.Header().Set("Location", "/again/")
+				w.WriteHeader(status)
+				return
+			}
+			_, _ = io.WriteString(w, okBody)
+		}
+		c := clientFor(t, h)
+		var theirs int32
+		c.httpClient.CheckRedirect = func(*http.Request, []*http.Request) error {
+			atomic.AddInt32(&theirs, 1)
+			return nil
+		}
+		r, _ := c.Send(sampleNumber, "hi", "")
+		if r.Code != "UNKNOWN_OUTCOME" || atomic.LoadInt32(&hits) != 1 {
+			t.Errorf("%d: %+v hits=%d", status, r, hits)
+		}
+		if c.httpClient.CheckRedirect == nil || theirs != 0 {
+			t.Errorf("%d: caller's client was changed or its redirect func ran", status)
+		}
+		_ = c.httpClient.CheckRedirect(nil, nil)
+		if theirs != 1 {
+			t.Errorf("%d: caller's CheckRedirect was replaced", status)
+		}
+
+		// The built-in client must not follow either.
+		atomic.StoreInt32(&hits, 0)
+		was := httpClient.Transport
+		httpClient.Transport = c.httpClient.Transport
+		c.httpClient = nil
+		r, _ = c.Send(sampleNumber, "hi", "")
+		httpClient.Transport = was
+		if r.Code != "UNKNOWN_OUTCOME" || atomic.LoadInt32(&hits) != 1 || httpClient.CheckRedirect != nil {
+			t.Errorf("%d default client: %+v hits=%d", status, r, hits)
+		}
 	}
 }

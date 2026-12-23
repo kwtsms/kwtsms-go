@@ -119,6 +119,12 @@ func (c *KwtSMS) request(endpoint string, payload map[string]any) (map[string]an
 	if c.httpClient != nil {
 		hc = c.httpClient
 	}
+	if endpoint == "send" {
+		// A followed 307/308 would POST the message again. Copy: the caller's client stays as it is.
+		noRedirect := *hc
+		noRedirect.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		hc = &noRedirect
+	}
 
 	var trace connTrace
 	resp, err := hc.Do(trace.attach(req))
@@ -138,6 +144,12 @@ func (c *KwtSMS) request(endpoint string, payload map[string]any) (map[string]an
 		entry.Error = fmt.Sprintf("Failed to read response: %v", err)
 		writeLog(c.logFile, entry)
 		return nil, outcomeError(endpoint, fmt.Errorf("failed to read response: %w", err))
+	}
+
+	if endpoint == "send" && resp.StatusCode >= 300 && resp.StatusCode < 400 {
+		entry.Error = fmt.Sprintf("Redirect not followed (HTTP %d)", resp.StatusCode)
+		writeLog(c.logFile, entry)
+		return nil, outcomeError(endpoint, fmt.Errorf("redirect not followed (HTTP %d)", resp.StatusCode))
 	}
 
 	var data map[string]any

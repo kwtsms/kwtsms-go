@@ -424,8 +424,10 @@ func (c *KwtSMS) Send(mobile string, message string, sender string) (*SendResult
 //
 // clientRef (1 to 128 characters) is kept in memory by this client and never sent to the API.
 // A repeat after an OK or UNKNOWN_OUTCOME result returns that result and sends nothing; a
-// repeat while the first send runs returns SEND_IN_PROGRESS. Other errors free the
-// reference. The last 1000 references are kept.
+// repeat while the first send runs returns SEND_IN_PROGRESS. The same reference with
+// other numbers, message, sender or test flag returns REFERENCE_REUSED and sends nothing.
+// Other errors free the reference. The last 1000 references are kept; a running one is
+// never dropped.
 func (c *KwtSMS) SendWithRef(mobile, message, sender, clientRef string) (*SendResult, error) {
 	return c.sendMulti(strings.Split(mobile, ","), message, sender, &clientRef)
 }
@@ -549,7 +551,8 @@ func (c *KwtSMS) sendMulti(rawList []string, message string, sender string, clie
 
 	var result *SendResult
 	if clientRef != nil {
-		if early := c.refs.begin(*clientRef); early != nil {
+		content := contentHash(validNumbers, cleaned, effectiveSender, fmt.Sprint(payload["test"]))
+		if early := c.refs.begin(*clientRef, content); early != nil {
 			early.Invalid = invalid
 			return early, nil
 		}
