@@ -38,6 +38,7 @@ var APIErrors = map[string]string{
 	"ERR035":            "Daily international SMS limit reached.",
 	"ERR036":            "Emoji are not supported.",
 	"ERR037":            "HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.", // ERR037 added (live 2027-01-01)
+	"ERR038":            "The number does not accept SMS from kwtSMS. Nothing was charged. Do not send to this number again.",
 	"ERR_INVALID_INPUT": "One or more phone numbers are invalid. See details above.",
 	// Codes set by this library, not by the API.
 	"UNKNOWN_OUTCOME":  "The message may have been accepted. Check the Sending Queue or message reports in your kwtSMS account before you send it again.",
@@ -64,6 +65,8 @@ type SendResult struct {
 	BalanceAfter  float64        `json:"balance-after,omitempty"`
 	UnixTimestamp int64          `json:"unix-timestamp,omitempty"`
 	Invalid       []InvalidEntry `json:"invalid,omitempty"`
+	// BlockedNumbers got no SMS and cost nothing: their owners block it. Nil when none.
+	BlockedNumbers []string `json:"blocked-numbers,omitempty"`
 	// Errors lists the failed batches of a send to more than 200 numbers.
 	Errors []BatchError `json:"errors,omitempty"`
 	// AlreadySent and Note are set when SendWithRef returns an earlier OK result.
@@ -83,6 +86,8 @@ type BulkSendResult struct {
 	MsgIDs        []string       `json:"msg-ids"`
 	Errors        []BatchError   `json:"errors"`
 	Invalid       []InvalidEntry `json:"invalid,omitempty"`
+	// BlockedNumbers joins the blocked numbers of all batches.
+	BlockedNumbers []string `json:"blocked-numbers,omitempty"`
 }
 
 // BatchError records an error from a single batch within a bulk send.

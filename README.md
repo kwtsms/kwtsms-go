@@ -206,6 +206,8 @@ result, err := sms.Send("965XXXXXXXX", "Hello", "OTHER-SENDER")
 
 **Never call `Balance()` after `Send()`.** The send response already includes your updated balance in `result.BalanceAfter`. Save it to your database. The client also caches it internally.
 
+Numbers whose owners block SMS get nothing and cost nothing: an OK result lists them in `result.BlockedNumbers`; when every number is blocked, `result.Code` is `ERR038`.
+
 ### Send with Retry (ERR028)
 
 ```go
@@ -436,7 +438,7 @@ kwtsms.CountryNames  // map[string]string: country code to human-readable name
 
 ## Error Handling
 
-Every API error includes a developer-friendly `action` field explaining what to do. All 33 kwtSMS error codes are mapped.
+Every API error includes a developer-friendly `action` field explaining what to do. All 34 kwtSMS error codes are mapped.
 
 ```go
 result, _ := sms.Send("965XXXXXXXX", "Hello", "")

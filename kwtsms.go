@@ -520,6 +520,8 @@ func (c *KwtSMS) sendMulti(rawList []string, message string, sender string, clie
 			PointsCharged: bulk.PointsCharged,
 			Invalid:       invalid,
 			Errors:        bulk.Errors,
+
+			BlockedNumbers: bulk.BlockedNumbers,
 		}
 		// Nothing accepted and a batch lost: the top level must not read as safe to resend.
 		if len(bulk.MsgIDs) == 0 {
@@ -654,6 +656,7 @@ func (c *KwtSMS) sendBulk(numbers []string, message string, sender string) BulkS
 
 	var msgIDs []string
 	var errors []BatchError
+	var blocked []string
 	totalNums := 0
 	// float64, decimal credits
 	totalPts := 0.0
@@ -705,6 +708,7 @@ func (c *KwtSMS) sendBulk(numbers []string, message string, sender string) BulkS
 			case "OK":
 				mid, _ := data["msg-id"].(string)
 				msgIDs = append(msgIDs, mid)
+				blocked = append(blocked, blockedNumbers(data)...)
 				totalNums += int(toFloat64(data["numbers"]))
 				totalPts += toFloat64(data["points-charged"])
 				if ba, ok := data["balance-after"]; ok {
@@ -744,6 +748,8 @@ func (c *KwtSMS) sendBulk(numbers []string, message string, sender string) BulkS
 		BalanceAfter:  lastBalance,
 		MsgIDs:        msgIDs,
 		Errors:        errors,
+
+		BlockedNumbers: blocked,
 	}
 }
 
@@ -797,7 +803,16 @@ func mapToSendResult(data map[string]any) *SendResult {
 	r.PointsCharged = toFloat64(data["points-charged"]) // no int cut
 	r.BalanceAfter = toFloat64(data["balance-after"])
 	r.UnixTimestamp = int64(toFloat64(data["unix-timestamp"]))
+	r.BlockedNumbers = blockedNumbers(data)
 	return r
+}
+
+// blockedNumbers reads "blocked-numbers" of an OK send answer; nil when absent.
+func blockedNumbers(data map[string]any) []string {
+	if list := toStringSlice(data["blocked-numbers"]); len(list) > 0 {
+		return list
+	}
+	return nil
 }
 
 func stringVal(m map[string]any, key string) string {
