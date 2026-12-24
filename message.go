@@ -1,12 +1,9 @@
 package kwtsms
 
 import (
-	"regexp"
 	"strings"
 	"unicode"
 )
-
-var htmlTagRe = regexp.MustCompile(`<[^>]+>`)
 
 // hiddenChars contains invisible characters that break SMS delivery.
 var hiddenChars = map[rune]bool{
@@ -52,6 +49,11 @@ func isEmoji(r rune) bool {
 		(cp >= 0x1F000 && cp <= 0x1F0FF) || // mahjong tiles + playing cards
 		(cp >= 0x1F1E0 && cp <= 0x1F1FF) || // regional indicator symbols (flags)
 		cp == 0x20E3 || // combining enclosing keycap
+		(cp >= 0x231A && cp <= 0x231B) || // watch, hourglass
+		(cp >= 0x23E9 && cp <= 0x23FA) || // media buttons, clocks
+		(cp >= 0x25FD && cp <= 0x25FE) || // small squares
+		(cp >= 0x2B1B && cp <= 0x2B1C) || // large squares
+		cp == 0x2B50 || cp == 0x2B55 || // star, circle
 		(cp >= 0xE0000 && cp <= 0xE007F) // tags block (subdivision flags)
 }
 
@@ -80,6 +82,8 @@ func isC0C1Control(r rune) bool {
 //
 // Arabic letters are NOT stripped. Arabic text is fully supported by kwtSMS.
 func CleanMessage(text string) string {
+	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
+
 	// 1. Convert Arabic-Indic and Extended Arabic-Indic digits to Latin
 	var b strings.Builder
 	b.Grow(len(text))
@@ -92,10 +96,7 @@ func CleanMessage(text string) string {
 	}
 	text = b.String()
 
-	// 2. Strip HTML tags
-	text = htmlTagRe.ReplaceAllString(text, "")
-
-	// 3. Remove emojis, hidden chars, directional chars, and C0/C1 controls
+	// 2. Remove emojis, hidden chars, directional chars, and C0/C1 controls
 	var out strings.Builder
 	out.Grow(len(text))
 	for _, r := range text {
@@ -118,5 +119,34 @@ func CleanMessage(text string) string {
 		out.WriteRune(r)
 	}
 
-	return out.String()
+	// 3. Strip HTML tags last: a removed character can sit inside a tag
+	return stripTags(out.String())
+}
+
+// stripTags removes HTML tags in one pass.
+// "<" opens a tag before a letter, "/" + letter, "!" or "?", so "1 < 2" is kept.
+// Checked at every ">" on the text kept so far, so removing one tag cannot leave another.
+func stripTags(text string) string {
+	out := make([]byte, 0, len(text))
+	start := -1 // position in out of the first open tag
+	for i := 0; i < len(text); i++ {
+		c := text[i]
+		if c == '>' && start >= 0 {
+			out = out[:start]
+			start = -1
+			continue
+		}
+		out = append(out, c)
+		n := len(out)
+		if start >= 0 || n < 2 {
+			continue
+		}
+		letter := (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+		if (letter || c == '!' || c == '?') && out[n-2] == '<' {
+			start = n - 2
+		} else if letter && n > 2 && out[n-2] == '/' && out[n-3] == '<' {
+			start = n - 3
+		}
+	}
+	return string(out)
 }
