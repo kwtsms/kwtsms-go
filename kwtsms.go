@@ -553,7 +553,7 @@ func (c *KwtSMS) sendMulti(rawList []string, message string, sender string, clie
 
 	var result *SendResult
 	if clientRef != nil {
-		content := contentHash(validNumbers, cleaned, effectiveSender, fmt.Sprint(payload["test"]))
+		content := contentHash(validNumbers, cleaned, effectiveSender, fmt.Sprint(c.testMode))
 		if early := c.refs.begin(*clientRef, content); early != nil {
 			early.Invalid = invalid
 			return early, nil
