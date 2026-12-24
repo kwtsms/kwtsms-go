@@ -206,7 +206,7 @@ result, err := sms.Send("965XXXXXXXX", "Hello", "OTHER-SENDER")
 
 **Never call `Balance()` after `Send()`.** The send response already includes your updated balance in `result.BalanceAfter`. Save it to your database. The client also caches it internally.
 
-Numbers whose owners block SMS get nothing and cost nothing: an OK result lists them in `result.BlockedNumbers`; when every number is blocked, `result.Code` is `ERR038`.
+Numbers whose owners block SMS get nothing and cost nothing: an OK result lists them in `result.BlockedNumbers`; when every number is blocked, `result.Code` is `ERR038` (more than 200 numbers: see `result.Errors`).
 
 ### Send with Retry (ERR028)
 
