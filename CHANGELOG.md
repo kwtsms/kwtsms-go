@@ -8,7 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.7.0] - 2026-12-30
 
 ### Added
-- ERR038 and the list of blocked numbers in the send result.
 - `UNKNOWN_OUTCOME` result when a send may have reached kwtSMS but the answer was lost. Check your account before you send again.
 - `SendWithRef`: an optional client reference, so a repeated call does not send the same message twice. The same reference with other content returns `REFERENCE_REUSED` and sends nothing. A call with a reference and more than 200 numbers is refused. A panic during a send keeps the reference as unknown.
 - `SendResult.Errors` lists the failed batches of a send to more than 200 numbers.
