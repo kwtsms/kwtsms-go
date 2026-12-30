@@ -311,3 +311,15 @@ func TestKuwaitValidPrefixes(t *testing.T) {
 		})
 	}
 }
+
+func TestDigitsOfOtherScripts(t *testing.T) {
+	if got := NormalizePhone("9655000\u096b000"); got != "9655000000" {
+		t.Errorf("NormalizePhone = %q", got)
+	}
+	for _, raw := range []string{strings.Repeat("\u096f", 8), "9655000000\u0966", "\uff19\uff16\uff1550000000"} {
+		v := ValidatePhoneInput(raw)
+		if v.Valid || !strings.Contains(v.Error, "not supported") {
+			t.Errorf("ValidatePhoneInput(%q) = %+v", raw, v)
+		}
+	}
+}

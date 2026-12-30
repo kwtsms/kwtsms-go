@@ -72,3 +72,21 @@ func TestCleanMessageLongText(t *testing.T) {
 		t.Error("CleanMessage should not alter clean long text")
 	}
 }
+
+func TestCleanMessageTagsEmojiAndLineEndings(t *testing.T) {
+	for _, s := range []string{"1 < 2", "1<2", "price <5 KD", "a < b > c", "x <> y", "5 <6 and 7> 3"} {
+		if got := CleanMessage(s); got != s {
+			t.Errorf("CleanMessage(%q) = %q, want unchanged", s, got)
+		}
+	}
+	for in, want := range map[string]string{
+		"<b>x</b>": "x", "a<br/>b<!-- c -->": "ab",
+		"<<x>a href=http://e.example>": "", "<\u200bb>hi": "hi", "</<b>b>q": "q",
+		"\u231a\u23f0\u2b50\u2b55\u2b1b\u25fd": "",
+		"a\r\nb\rc":                            "a\nb\nc", "a\u061cb\u180ec\u0085d\u200ee": "abcde",
+	} {
+		if got := CleanMessage(in); got != want {
+			t.Errorf("CleanMessage(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

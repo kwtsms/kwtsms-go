@@ -226,6 +226,22 @@ numbers := make([]string, 500)
 result, err := sms.SendMulti(numbers, "Campaign message", "MY-SENDER")
 ```
 
+### Unknown outcome and client reference
+
+If a send may have reached kwtSMS but the answer was lost (read timeout, connection reset, 5xx, redirect or non-JSON reply), `result.Code` is `"UNKNOWN_OUTCOME"`. Check the Sending Queue or message reports in your account before you send again. It is never retried automatically. `NETWORK` means the request never reached kwtSMS. In a bulk send the lost batch is listed in `result.Errors` and the next batch is still sent. If no batch was accepted and at least one was lost, `result.Code` is `"UNKNOWN_OUTCOME"` too.
+
+`SendWithRef` takes a client reference (max 128 characters, up to 200 numbers per call, kept in this client only, never sent to the API). The same reference with the same numbers, message, sender ID and test flag after an OK or unknown result returns that result and sends nothing. While the first send is running it returns `SEND_IN_PROGRESS`. The same reference with other content returns `REFERENCE_REUSED` and sends nothing: use a new reference for each new message. A call with a reference and more than 200 numbers is refused and nothing is sent. An API or network error does not keep the reference. The last 1000 references are remembered; the oldest finished ones are dropped, never one whose send is still running.
+
+```go
+result, err := sms.SendWithRef("965XXXXXXXX", "Your OTP for MYAPP is: 123456", "", "order-1042-otp")
+if err != nil {
+    log.Fatal(err)
+}
+if result.Code == "UNKNOWN_OUTCOME" {
+    fmt.Println(result.Action) // check the account before you send again
+}
+```
+
 ### Validate Phone Numbers
 
 ```go
@@ -413,14 +429,14 @@ kwtsms.LoadEnvFile()         // Parse .env file into key-value map
 ### Variables
 
 ```go
-kwtsms.APIErrors     // map[string]string: error code to action message (33 codes)
+kwtsms.APIErrors     // map[string]string: error code to action message (35 codes)
 kwtsms.PhoneRules    // map[string]PhoneRule: country code to validation rules (90+ countries)
 kwtsms.CountryNames  // map[string]string: country code to human-readable name
 ```
 
 ## Error Handling
 
-Every API error includes a developer-friendly `action` field explaining what to do. All 33 kwtSMS error codes are mapped.
+Every API error includes a developer-friendly `action` field explaining what to do. All 34 kwtSMS error codes are mapped.
 
 ```go
 result, _ := sms.Send("965XXXXXXXX", "Hello", "")
