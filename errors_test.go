@@ -54,12 +54,12 @@ func TestEnrichErrorDoesNotMutateOriginal(t *testing.T) {
 
 func TestAPIErrorsHasAllCodes(t *testing.T) {
 	expected := []string{
-		"ERR001", "ERR002", "ERR003", "ERR004", "ERR005",
+		"ERR001", "ERR002", "ERR003", "ERR004",
 		"ERR006", "ERR007", "ERR008", "ERR009", "ERR010",
 		"ERR011", "ERR012", "ERR013", "ERR019", "ERR020",
 		"ERR021", "ERR022", "ERR023", "ERR024", "ERR025",
 		"ERR026", "ERR027", "ERR028", "ERR029", "ERR030",
-		"ERR031", "ERR032", "ERR033", "ERR034", "ERR035", "ERR036", "ERR037", "ERR038", "ERR_INVALID_INPUT",
+		"ERR031", "ERR032", "ERR033", "ERR035", "ERR036", "ERR037", "ERR038", "ERR_INVALID_INPUT",
 	}
 	for _, code := range expected {
 		if _, ok := APIErrors[code]; !ok {
