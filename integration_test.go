@@ -305,5 +305,5 @@ func TestIntegrationSendWrongSenderID(t *testing.T) {
 }
 
 // TestIntegrationBulkSend250 removed. It sent test=1
-// to 251 generated Kuwait numbers (real people, 250+ credits held). Batching of 200 is covered offline
-// by TestMockBulkSend250Batches in mock_test.go; live tests send only to KWTSMS_TEST_NUMBER.
+// to 251 generated Kuwait numbers (real people, 250+ credits held). Batching of 500 is covered offline
+// by TestMockBulkSend550Batches in mock_test.go; live tests send only to KWTSMS_TEST_NUMBER.

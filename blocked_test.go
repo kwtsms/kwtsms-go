@@ -60,7 +60,7 @@ func TestBlockedNumbersOfAllBatchesAreJoined(t *testing.T) {
 		n := atomic.AddInt32(&hits, 1)
 		_, _ = io.WriteString(w, `{"result":"OK","msg-id":"m","numbers":199,"points-charged":199,"balance-after":9,"blocked-numbers":["batch`+strconv.Itoa(int(n))+`"]}`)
 	})
-	numbers := make([]string, 201)
+	numbers := make([]string, 501)
 	for i := range numbers {
 		numbers[i] = "96550000" + strconv.Itoa(100+i)
 	}

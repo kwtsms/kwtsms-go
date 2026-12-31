@@ -411,7 +411,7 @@ func (c *KwtSMS) Validate(phones []string) ValidateResult {
 //
 // sender overrides the default sender ID for this call. Pass "" to use the default.
 //
-// For <= 200 numbers, returns a SendResult. For > 200 numbers, the SendResult holds the
+// For <= 500 numbers, returns a SendResult. For > 500 numbers, the SendResult holds the
 // totals of all batches and Errors lists the failed ones.
 //
 // Code "UNKNOWN_OUTCOME" means the message may have been accepted: check your account
@@ -420,7 +420,7 @@ func (c *KwtSMS) Send(mobile string, message string, sender string) (*SendResult
 	return c.sendMulti(strings.Split(mobile, ","), message, sender, nil)
 }
 
-// SendWithRef is Send with a client reference, for at most 200 numbers.
+// SendWithRef is Send with a client reference, for at most 500 numbers.
 //
 // clientRef (1 to 128 characters) is kept in memory by this client and never sent to the API.
 // A repeat after an OK or UNKNOWN_OUTCOME result returns that result and sends nothing; a
@@ -504,9 +504,9 @@ func (c *KwtSMS) sendMulti(rawList []string, message string, sender string, clie
 		return r, nil
 	}
 
-	if len(validNumbers) > 200 {
+	if len(validNumbers) > 500 {
 		if clientRef != nil {
-			return refError("clientRef works for at most 200 numbers per call. Nothing was sent."), nil
+			return refError("clientRef works for at most 500 numbers per call. Nothing was sent."), nil
 		}
 
 		bulk := c.sendBulk(validNumbers, cleaned, effectiveSender)
@@ -639,9 +639,9 @@ func (c *KwtSMS) SendWithRetry(mobile string, message string, sender string, max
 	return result, nil
 }
 
-// sendBulk handles sending to >200 pre-normalized numbers in batches of 200.
+// sendBulk handles sending to >500 pre-normalized numbers in batches of 500.
 func (c *KwtSMS) sendBulk(numbers []string, message string, sender string) BulkSendResult {
-	const batchSize = 200
+	const batchSize = 500
 	const batchDelay = 500 * time.Millisecond
 	err013Waits := []time.Duration{30 * time.Second, 60 * time.Second, 120 * time.Second}
 

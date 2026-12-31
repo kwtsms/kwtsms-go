@@ -189,7 +189,7 @@ func sendSMS() string {
 		"username": username,
 		"password": password,
 		"sender":   senderID,
-		"mobile":   "965XXXXXXXX",           // single number (or comma-separated, max 200)
+		"mobile":   "965XXXXXXXX",           // single number (or comma-separated, max 500)
 		"message":  "Hello from raw Go API", // message text
 		"test":     testMode,                // "1" = test, "0" = live
 	})

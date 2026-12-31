@@ -625,7 +625,7 @@ func TestMockHTTP4xxWithJSON(t *testing.T) {
 
 // offline replacement for the removed live 250-number send.
 // The numbers are generated at runtime and only reach the mock server.
-func TestMockBulkSend250Batches(t *testing.T) {
+func TestMockBulkSend550Batches(t *testing.T) {
 	var batchSizes []int
 	balance := 1000.0
 	handler := apiRouter(map[string]http.HandlerFunc{
@@ -647,7 +647,7 @@ func TestMockBulkSend250Batches(t *testing.T) {
 		},
 	})
 
-	numbers := make([]string, 250)
+	numbers := make([]string, 550)
 	for i := range numbers {
 		numbers[i] = fmt.Sprintf("9655%07d", i)
 	}
@@ -660,14 +660,14 @@ func TestMockBulkSend250Batches(t *testing.T) {
 		if result.Result != "OK" {
 			t.Fatalf("expected OK, got %s (%s)", result.Result, result.Code)
 		}
-		if len(batchSizes) != 2 || batchSizes[0] != 200 || batchSizes[1] != 50 {
-			t.Errorf("expected batches [200 50], got %v", batchSizes)
+		if len(batchSizes) != 2 || batchSizes[0] != 500 || batchSizes[1] != 50 {
+			t.Errorf("expected batches [500 50], got %v", batchSizes)
 		}
-		if result.Numbers != 250 || result.PointsCharged != 250 {
-			t.Errorf("expected 250 numbers and 250 points, got %d and %v", result.Numbers, result.PointsCharged)
+		if result.Numbers != 550 || result.PointsCharged != 550 {
+			t.Errorf("expected 550 numbers and 550 points, got %d and %v", result.Numbers, result.PointsCharged)
 		}
-		if result.BalanceAfter != 750 {
-			t.Errorf("expected balance-after 750, got %.2f", result.BalanceAfter)
+		if result.BalanceAfter != 450 {
+			t.Errorf("expected balance-after 450, got %.2f", result.BalanceAfter)
 		}
 		if result.MsgID != "batch1" {
 			t.Errorf("expected first batch msg-id, got %q", result.MsgID)

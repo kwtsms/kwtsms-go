@@ -184,7 +184,7 @@ Key fields:
 - `unix-timestamp`: Server time in GMT+3 (Asia/Kuwait), not UTC.
 - `test`: `"1"` queues the message without delivering it. `"0"` delivers for real.
 
-You can send to multiple numbers by comma-separating them in the `mobile` field (max 200 per request).
+You can send to multiple numbers by comma-separating them in the `mobile` field (max 500 per request).
 
 #### 6. Message status
 

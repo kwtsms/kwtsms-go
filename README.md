@@ -216,9 +216,9 @@ result, err := sms.SendWithRetry("965XXXXXXXX", "Hello", "", 3)
 
 ERR028 only happens when Duplicate SMS protection is turned on in your account's API settings. The window is set per account (10 seconds by default); if you changed it, set `kwtsms.RetryWait` to match.
 
-### Bulk Send (>200 numbers)
+### Bulk Send (>500 numbers)
 
-Sending to more than 200 numbers is handled automatically. The client splits numbers into batches of 200, adds a 0.5s delay between batches, and retries on ERR013 (queue full) with 30s/60s/120s backoff.
+Sending to more than 500 numbers is handled automatically. The client splits numbers into batches of 500, adds a 0.5s delay between batches, and retries on ERR013 (queue full) with 30s/60s/120s backoff.
 
 ```go
 numbers := make([]string, 500)
@@ -230,7 +230,7 @@ result, err := sms.SendMulti(numbers, "Campaign message", "MY-SENDER")
 
 If a send may have reached kwtSMS but the answer was lost (read timeout, connection reset, 5xx, redirect or non-JSON reply), `result.Code` is `"UNKNOWN_OUTCOME"`. Check the Sending Queue or message reports in your account before you send again. It is never retried automatically. `NETWORK` means the request never reached kwtSMS. In a bulk send the lost batch is listed in `result.Errors` and the next batch is still sent. If no batch was accepted and at least one was lost, `result.Code` is `"UNKNOWN_OUTCOME"` too.
 
-`SendWithRef` takes a client reference (max 128 characters, up to 200 numbers per call, kept in this client only, never sent to the API). The same reference with the same numbers, message, sender ID and test flag after an OK or unknown result returns that result and sends nothing. While the first send is running it returns `SEND_IN_PROGRESS`. The same reference with other content returns `REFERENCE_REUSED` and sends nothing: use a new reference for each new message. A call with a reference and more than 200 numbers is refused and nothing is sent. An API or network error does not keep the reference. The last 1000 references are remembered; the oldest finished ones are dropped, never one whose send is still running.
+`SendWithRef` takes a client reference (max 128 characters, up to 500 numbers per call, kept in this client only, never sent to the API). The same reference with the same numbers, message, sender ID and test flag after an OK or unknown result returns that result and sends nothing. While the first send is running it returns `SEND_IN_PROGRESS`. The same reference with other content returns `REFERENCE_REUSED` and sends nothing: use a new reference for each new message. A call with a reference and more than 500 numbers is refused and nothing is sent. An API or network error does not keep the reference. The last 1000 references are remembered; the oldest finished ones are dropped, never one whose send is still running.
 
 ```go
 result, err := sms.SendWithRef("965XXXXXXXX", "Your OTP for MYAPP is: 123456", "", "order-1042-otp")
@@ -405,7 +405,7 @@ if strings.TrimSpace(cleaned) == "" {
 ```go
 kwtsms.KwtSMS           // Client struct
 kwtsms.SendResult       // Send response
-kwtsms.BulkSendResult   // Bulk send response (>200 numbers)
+kwtsms.BulkSendResult   // Bulk send response (>500 numbers)
 kwtsms.ValidateResult   // Validate response
 kwtsms.InvalidEntry     // Rejected phone number with error message
 kwtsms.BatchError       // Error from a single batch in bulk send
@@ -630,7 +630,7 @@ Without rate limiting, a bot can drain your entire SMS balance in minutes.
 - **Phone normalization**: `+`, `00`, spaces, dashes, dots, parentheses stripped. Arabic-Indic digits converted. Leading zeros removed.
 - **Duplicate phone removal**: If the same number appears multiple times (in different formats), it is sent only once.
 - **Message cleaning**: Emojis removed (surrogate-pair safe). Hidden control characters (BOM, zero-width spaces, directional marks) removed. HTML tags stripped. Arabic-Indic digits in message body converted to Latin.
-- **Batch splitting**: More than 200 numbers are automatically split into batches of 200 with 0.5s delay between batches.
+- **Batch splitting**: More than 500 numbers are automatically split into batches of 500 with 0.5s delay between batches.
 - **ERR013 retry**: Queue-full errors are automatically retried up to 3 times with exponential backoff (30s / 60s / 120s).
 - **Error enrichment**: Every API error response includes an `action` field with a developer-friendly fix hint.
 - **Credential masking**: Passwords are always masked as `***` in log files. Never exposed.

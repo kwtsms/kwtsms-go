@@ -213,9 +213,9 @@ func TestClientRef(t *testing.T) {
 			t.Errorf("bad ref: %+v", r)
 		}
 	}
-	many := strings.Join(sampleNumbers(201), ",")
+	many := strings.Join(sampleNumbers(501), ",")
 	if r, _ := c.SendWithRef(many, "hi", "", "big"); r.Code != "ERR_INVALID_INPUT" {
-		t.Errorf("201 numbers: %+v", r)
+		t.Errorf("501 numbers: %+v", r)
 	}
 	if hits != 0 {
 		t.Fatalf("refused calls sent %d requests", hits)
@@ -289,7 +289,7 @@ func TestBulkLostBatch(t *testing.T) {
 		}
 		reply(200, okBody)(w, r)
 	})
-	r, err := c.SendMulti(sampleNumbers(450), "hi", "")
+	r, err := c.SendMulti(sampleNumbers(1050), "hi", "")
 	if err != nil || r.Result != "PARTIAL" || hits != 3 || len(r.Errors) != 1 ||
 		r.Errors[0].Batch != 2 || r.Errors[0].Code != "UNKNOWN_OUTCOME" || r.Code != "" {
 		t.Fatalf("%+v %v %d", r, err, hits)
@@ -306,7 +306,7 @@ func TestBulkNothingAccepted(t *testing.T) {
 		}
 		reply(502, "")(w, r)
 	})
-	r, err := c.SendMulti(sampleNumbers(450), "hi", "")
+	r, err := c.SendMulti(sampleNumbers(1050), "hi", "")
 	if err != nil || r.Result != "ERROR" || r.Code != "UNKNOWN_OUTCOME" || r.Description == "" ||
 		r.Action != APIErrors["UNKNOWN_OUTCOME"] || len(r.Errors) != 3 {
 		t.Fatalf("%+v %v", r, err)

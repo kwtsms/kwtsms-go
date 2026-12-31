@@ -10,7 +10,7 @@ var APIErrors = map[string]string{
 	"ERR005": "This account is blocked. Contact kwtSMS support.",
 	// placeholder 965XXXXXXXX instead of a sample mobile number.
 	"ERR006": "No valid phone numbers. Make sure each number includes the country code (e.g., 965XXXXXXXX for Kuwait, not XXXXXXXX).",
-	"ERR007": "Too many numbers in a single request (maximum 200). Split into smaller batches.",
+	"ERR007": "Too many numbers in a single request (maximum 500). Split into smaller batches.",
 	"ERR008": "This sender ID is banned or not found. Sender IDs are case sensitive (\"Kuwait\" is not the same as \"KUWAIT\"). Check your registered sender IDs at kwtsms.com.",
 	"ERR009": "Message is empty. Provide a non-empty message text.",
 	"ERR010": "Account balance is zero. Recharge credits at kwtsms.com.",
@@ -52,7 +52,7 @@ type InvalidEntry struct {
 	Error string `json:"error"`
 }
 
-// SendResult is the structured response from a single send operation (<= 200 numbers).
+// SendResult is the structured response from a single send operation (<= 500 numbers).
 type SendResult struct {
 	Result      string `json:"result"`
 	Code        string `json:"code,omitempty"`
@@ -67,14 +67,14 @@ type SendResult struct {
 	Invalid       []InvalidEntry `json:"invalid,omitempty"`
 	// BlockedNumbers got no SMS and cost nothing: their owners block it. Nil when none.
 	BlockedNumbers []string `json:"blocked-numbers,omitempty"`
-	// Errors lists the failed batches of a send to more than 200 numbers.
+	// Errors lists the failed batches of a send to more than 500 numbers.
 	Errors []BatchError `json:"errors,omitempty"`
 	// AlreadySent and Note are set when SendWithRef returns an earlier OK result.
 	AlreadySent bool   `json:"already_sent,omitempty"`
 	Note        string `json:"note,omitempty"`
 }
 
-// BulkSendResult is the aggregated response from sending to >200 numbers.
+// BulkSendResult is the aggregated response from sending to >500 numbers.
 type BulkSendResult struct {
 	Result  string `json:"result"`
 	Bulk    bool   `json:"bulk"`
