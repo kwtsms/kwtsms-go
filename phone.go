@@ -176,7 +176,8 @@ func NormalizePhone(phone string) string {
 	// Strip domestic trunk prefix (leading 0 after country code).
 	// e.g. 9660559... -> 966559..., 97105x -> 9715x, 20010x -> 2010x
 	cc := FindCountryCode(normalized)
-	if cc != "" {
+	// A local number of 9 digits or less can start like a foreign code: it keeps its 0.
+	if cc != "" && len(normalized) > 9 {
 		local := normalized[len(cc):]
 		if strings.HasPrefix(local, "0") {
 			normalized = cc + strings.TrimLeft(local, "0")

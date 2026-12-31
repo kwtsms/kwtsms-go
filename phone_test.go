@@ -15,6 +15,9 @@ func TestNormalizePhone(t *testing.T) {
 		{"abc", ""},
 		{"---", ""},
 
+		// A local number that starts like a foreign code keeps its 0
+		{"98000000", "98000000"},
+		{"55012345", "55012345"},
 		// Domestic trunk prefix stripping
 		{"9660559876543", "966559876543"},   // Saudi 9660... -> 966...
 		{"+9660559876543", "966559876543"},  // Saudi with + prefix
