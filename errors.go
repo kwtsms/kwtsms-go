@@ -35,7 +35,7 @@ var APIErrors = map[string]string{
 	// ERR035 and ERR036 added from the API documentation (#sec-errors).
 	"ERR035":            "Daily international SMS limit reached.",
 	"ERR036":            "Emoji are not supported.",
-	"ERR037":            "HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.", // ERR037 added (live 2027-01-01)
+	"ERR037":            "HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused.",
 	"ERR038":            "The number does not accept SMS from kwtSMS. Nothing was charged. Do not send to this number again.",
 	"ERR_INVALID_INPUT": "One or more phone numbers are invalid. See details above.",
 	// Codes set by this library, not by the API.
