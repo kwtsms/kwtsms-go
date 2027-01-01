@@ -21,6 +21,7 @@ func TestNormalizePhone(t *testing.T) {
 		// Domestic trunk prefix stripping
 		{"9660559876543", "966559876543"},   // Saudi 9660... -> 966...
 		{"+9660559876543", "966559876543"},  // Saudi with + prefix
+		{"2250712345678", "2250712345678"},  // Ivory Coast keeps its 0
 		{"009660559876543", "966559876543"}, // Saudi with 00 prefix
 		{"971050123456", "97150123456"},     // UAE trunk 0 stripped
 		{"2001012345678", "201012345678"},   // Egypt trunk 0 stripped: 20+01012345678 -> 20+1012345678
@@ -322,6 +323,19 @@ func TestDigitsOfOtherScripts(t *testing.T) {
 	for _, raw := range []string{strings.Repeat("\u096f", 8), "9655000000\u0966", "\uff19\uff16\uff1550000000"} {
 		v := ValidatePhoneInput(raw)
 		if v.Valid || !strings.Contains(v.Error, "not supported") {
+			t.Errorf("ValidatePhoneInput(%q) = %+v", raw, v)
+		}
+	}
+}
+
+func TestKuwaitNumberWithoutCountryCode(t *testing.T) {
+	for _, raw := range []string{"98000000", "98100000", "66000000", "41000000", "9800 0000", "098000000", "\u0669\u0668\u0660\u0660\u0660\u0660\u0660\u0660"} {
+		if v := ValidatePhoneInput(raw); v.Valid || !strings.Contains(v.Error, "add 965 in front") {
+			t.Errorf("ValidatePhoneInput(%q) = %+v", raw, v)
+		}
+	}
+	for _, raw := range []string{"+98000000", "0098000000", "22110000", "980000000", "\u0660\u066098000000"} {
+		if v := ValidatePhoneInput(raw); v.Valid || strings.Contains(v.Error, "965") {
 			t.Errorf("ValidatePhoneInput(%q) = %+v", raw, v)
 		}
 	}

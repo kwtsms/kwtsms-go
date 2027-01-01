@@ -179,7 +179,8 @@ func NormalizePhone(phone string) string {
 	// A local number of 9 digits or less can start like a foreign code: it keeps its 0.
 	if cc != "" && len(normalized) > 9 {
 		local := normalized[len(cc):]
-		if strings.HasPrefix(local, "0") {
+		// Some countries keep the 0 (Ivory Coast): a number that is valid with it stays as it is.
+		if strings.HasPrefix(local, "0") && ValidatePhoneFormat(normalized) != "" {
 			normalized = cc + strings.TrimLeft(local, "0")
 		}
 	}
@@ -260,10 +261,27 @@ func ValidatePhoneInput(phone string) PhoneValidation {
 
 	// Country-specific format validation (length + mobile prefix)
 	if err := ValidatePhoneFormat(normalized); err != "" {
+		if looksLikeKuwaitWithoutCode(raw, normalized) {
+			err = fmt.Sprintf("'%s' has no country code or is not complete. For a Kuwait number add 965 in front, for example 965XXXXXXXX", raw)
+		}
 		return PhoneValidation{Valid: false, Error: err, Normalized: normalized}
 	}
 
 	return PhoneValidation{Valid: true, Normalized: normalized}
+}
+
+// looksLikeKuwaitWithoutCode reports an 8-digit number that starts like a Kuwait mobile number.
+// A Kuwait number typed without 965 looks like the start of another country's number.
+func looksLikeKuwaitWithoutCode(raw, normalized string) bool {
+	if len(normalized) != 8 || !strings.ContainsAny(normalized[:1], "4569") || strings.Contains(raw, "+") {
+		return false
+	}
+	for _, zeros := range []string{"00", "\u0660\u0660", "\u06f0\u06f0"} {
+		if strings.HasPrefix(raw, zeros) {
+			return false
+		}
+	}
+	return true
 }
 
 // FindCountryCode extracts the country code prefix from a normalized phone number.
