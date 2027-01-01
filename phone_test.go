@@ -21,6 +21,7 @@ func TestNormalizePhone(t *testing.T) {
 		// Domestic trunk prefix stripping
 		{"9660559876543", "966559876543"},   // Saudi 9660... -> 966...
 		{"+9660559876543", "966559876543"},  // Saudi with + prefix
+		{"2250712345678", "2250712345678"},  // Ivory Coast keeps its 0
 		{"009660559876543", "966559876543"}, // Saudi with 00 prefix
 		{"971050123456", "97150123456"},     // UAE trunk 0 stripped
 		{"2001012345678", "201012345678"},   // Egypt trunk 0 stripped: 20+01012345678 -> 20+1012345678

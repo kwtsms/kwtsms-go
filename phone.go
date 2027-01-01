@@ -179,7 +179,8 @@ func NormalizePhone(phone string) string {
 	// A local number of 9 digits or less can start like a foreign code: it keeps its 0.
 	if cc != "" && len(normalized) > 9 {
 		local := normalized[len(cc):]
-		if strings.HasPrefix(local, "0") {
+		// Some countries keep the 0 (Ivory Coast): a number that is valid with it stays as it is.
+		if strings.HasPrefix(local, "0") && ValidatePhoneFormat(normalized) != "" {
 			normalized = cc + strings.TrimLeft(local, "0")
 		}
 	}
