@@ -327,3 +327,16 @@ func TestDigitsOfOtherScripts(t *testing.T) {
 		}
 	}
 }
+
+func TestKuwaitNumberWithoutCountryCode(t *testing.T) {
+	for _, raw := range []string{"98000000", "98100000", "66000000", "41000000", "9800 0000", "098000000", "\u0669\u0668\u0660\u0660\u0660\u0660\u0660\u0660"} {
+		if v := ValidatePhoneInput(raw); v.Valid || !strings.Contains(v.Error, "add 965 in front") {
+			t.Errorf("ValidatePhoneInput(%q) = %+v", raw, v)
+		}
+	}
+	for _, raw := range []string{"+98000000", "0098000000", "22110000", "980000000", "\u0660\u066098000000"} {
+		if v := ValidatePhoneInput(raw); v.Valid || strings.Contains(v.Error, "965") {
+			t.Errorf("ValidatePhoneInput(%q) = %+v", raw, v)
+		}
+	}
+}
